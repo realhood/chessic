@@ -4,9 +4,9 @@ Copy these into the Developer Dashboard. Store assets are in `store/`.
 
 ## Store listing
 
-**Title** (from the manifest): Chessic: Chess Opening Trainer & Puzzles
+**Title** (from `public/_locales/en/messages.json`; other languages in `store/listing-translations.md`): Chessic: Chess Opening Trainer & Puzzles
 
-**Summary** (from the manifest, 132 characters max):
+**Summary** (from `public/_locales/en/messages.json`, 132 characters max):
 Learn chess openings with spaced repetition, lessons, puzzles, a human-like bot and engine review. Free and private.
 
 **Category:** Education · **Language:** English

@@ -1,0 +1,105 @@
+# Translated store listings
+
+The title and summary per language come from `public/_locales/*/messages.json` automatically.
+Paste each description below into the Developer Dashboard: Store listing, then the language menu at the top.
+The extension's interface is English only, and each text says so.
+
+Screenshots can stay the English ones for every language.
+
+## Español (es)
+
+Chessic es un entrenador gratuito de aperturas de ajedrez para el panel lateral de Chrome. Funciona en tu ordenador, es de código abierto y no necesita cuenta, anuncios ni suscripción.
+
+• Repasa tu repertorio con repetición espaciada (FSRS): cada posición vuelve justo antes de que la olvides.
+• 30 lecciones: aperturas para blancas y negras y 8 trampas famosas.
+• Carga tus partidas terminadas de Lichess o Chess.com y mira dónde te saliste de tu preparación.
+• Analiza partidas terminadas con Stockfish: gráfico de evaluación, precisión y la mejor jugada.
+• Problemas de la base de datos de Lichess, ordenados por apertura.
+• Juega contra Maia, un bot que juega como una persona (1100–1900), o contra Stockfish.
+
+El motor solo funciona con partidas terminadas, problemas y partidas dentro del panel, nunca en partidas en vivo.
+La interfaz está en inglés.
+
+## Português (Brasil) (pt_BR)
+
+Chessic é um treinador gratuito de aberturas de xadrez no painel lateral do Chrome. Roda no seu computador, é de código aberto e não pede conta, anúncios nem assinatura.
+
+• Revise seu repertório com repetição espaçada (FSRS): cada posição volta pouco antes de você esquecê-la.
+• 30 lições: aberturas de brancas e pretas e 8 armadilhas famosas.
+• Carregue suas partidas terminadas do Lichess ou Chess.com e veja onde você saiu da preparação.
+• Analise partidas terminadas com o Stockfish: gráfico de avaliação, precisão e o melhor lance.
+• Quebra-cabeças do banco de dados do Lichess, separados por abertura.
+• Jogue contra o Maia, um bot que joga como uma pessoa (1100–1900), ou contra o Stockfish.
+
+O motor só funciona em partidas terminadas, quebra-cabeças e partidas dentro do painel, nunca em partidas ao vivo.
+A interface está em inglês.
+
+## Deutsch (de)
+
+Chessic ist ein kostenloser Eröffnungstrainer für Schach im Seitenbereich von Chrome. Er läuft auf deinem Computer, ist Open Source und braucht kein Konto, keine Werbung und kein Abo.
+
+• Wiederhole dein Repertoire mit verteilter Wiederholung (FSRS): Jede Stellung kommt zurück, kurz bevor du sie vergisst.
+• 30 Lektionen: Eröffnungen für Weiß und Schwarz und 8 bekannte Fallen.
+• Lade deine beendeten Partien von Lichess oder Chess.com und sieh, wo du deine Vorbereitung verlassen hast.
+• Analysiere beendete Partien mit Stockfish: Bewertungsgrafik, Genauigkeit und der bessere Zug.
+• Aufgaben aus der Lichess-Datenbank, nach Eröffnung sortiert.
+• Spiele gegen Maia, einen Bot, der wie ein Mensch spielt (1100–1900), oder gegen Stockfish.
+
+Die Engine arbeitet nur mit beendeten Partien, Aufgaben und Partien im Panel, nie in laufenden Partien.
+Die Oberfläche ist auf Englisch.
+
+## Français (fr)
+
+Chessic est un entraîneur d'ouvertures d'échecs gratuit dans le panneau latéral de Chrome. Il fonctionne sur votre ordinateur, il est open source, sans compte, sans publicité et sans abonnement.
+
+• Révisez votre répertoire avec la répétition espacée (FSRS) : chaque position revient juste avant que vous l'oubliiez.
+• 30 leçons : ouvertures pour les Blancs et les Noirs et 8 pièges célèbres.
+• Chargez vos parties terminées de Lichess ou Chess.com et voyez où vous avez quitté votre préparation.
+• Analysez vos parties terminées avec Stockfish : graphique d'évaluation, précision et meilleur coup.
+• Problèmes de la base de données Lichess, classés par ouverture.
+• Jouez contre Maia, un bot qui joue comme un humain (1100–1900), ou contre Stockfish.
+
+Le moteur ne fonctionne que sur les parties terminées, les problèmes et les parties dans le panneau, jamais en partie en direct.
+L'interface est en anglais.
+
+## Русский (ru)
+
+Chessic — бесплатный тренажёр шахматных дебютов на боковой панели Chrome. Работает на вашем компьютере, с открытым исходным кодом, без аккаунта, рекламы и подписки.
+
+• Повторяйте свой репертуар с интервальными повторениями (FSRS): каждая позиция возвращается перед тем, как вы её забудете.
+• 30 уроков: дебюты за белых и за чёрных и 8 известных ловушек.
+• Загрузите свои завершённые партии с Lichess или Chess.com и посмотрите, где вы вышли из подготовки.
+• Разбирайте завершённые партии со Stockfish: график оценки, точность и лучший ход.
+• Задачи из базы Lichess, разбитые по дебютам.
+• Играйте с Maia — ботом, который играет как человек (1100–1900), или со Stockfish.
+
+Движок работает только с завершёнными партиями, задачами и партиями на панели, никогда в живой игре.
+Интерфейс на английском языке.
+
+## हिन्दी (hi)
+
+Chessic, Chrome के साइड पैनल में चलने वाला मुफ़्त शतरंज ओपनिंग ट्रेनर है। यह आपके कंप्यूटर पर चलता है, ओपन सोर्स है, और इसमें न खाता चाहिए, न विज्ञापन, न सदस्यता।
+
+• स्पेस्ड रिपिटिशन (FSRS) से अपना रिपर्टॉयर दोहराएँ: हर पोज़ीशन भूलने से ठीक पहले वापस आती है।
+• 30 पाठ: सफ़ेद और काले की ओपनिंग और 8 मशहूर जाल।
+• Lichess या Chess.com से अपने पूरे हो चुके गेम लोड करें और देखें कि आप तैयारी से कहाँ बाहर गए।
+• पूरे हो चुके गेम का Stockfish से विश्लेषण: मूल्यांकन ग्राफ़, सटीकता और बेहतर चाल।
+• Lichess डेटाबेस की पहेलियाँ, ओपनिंग के अनुसार।
+• Maia (इंसान जैसा खेलने वाला बॉट, 1100–1900) या Stockfish के साथ खेलें।
+
+इंजन केवल पूरे हो चुके गेम, पहेलियों और पैनल के अंदर के गेम पर काम करता है, लाइव गेम में कभी नहीं।
+इंटरफ़ेस अंग्रेज़ी में है।
+
+## فارسی (fa)
+
+Chessic یک مربی رایگان گشایش‌های شطرنج در پنل کناری Chrome است. روی رایانهٔ خودتان اجرا می‌شود، متن‌باز است و حساب کاربری، تبلیغ یا اشتراک نمی‌خواهد.
+
+• رپرتوار خود را با تکرار فاصله‌دار (FSRS) مرور کنید: هر موقعیت درست پیش از فراموش‌شدن دوباره می‌آید.
+• ۳۰ درس: گشایش‌های سفید و سیاه و ۸ تلهٔ معروف.
+• بازی‌های تمام‌شدهٔ خود را از Lichess یا Chess.com بارگذاری کنید و ببینید کجا از آمادگی‌تان خارج شدید.
+• تحلیل بازی‌های تمام‌شده با Stockfish: نمودار ارزیابی، دقت و حرکت بهتر.
+• معماهای پایگاه دادهٔ Lichess، دسته‌بندی‌شده بر اساس گشایش.
+• بازی با Maia، رباتی که مثل انسان بازی می‌کند (۱۱۰۰ تا ۱۹۰۰)، یا با Stockfish.
+
+موتور فقط روی بازی‌های تمام‌شده، معماها و بازی‌های داخل پنل کار می‌کند، هرگز در بازی زنده.
+رابط کاربری به زبان انگلیسی است.

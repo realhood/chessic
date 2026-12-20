@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Chessic: Chess Opening Trainer & Puzzles",
+  "name": "__MSG_extName__",
   "version": "1.2.0",
-  "description": "Learn chess openings with spaced repetition, lessons, puzzles, a human-like bot and engine review. Free and private.",
+  "description": "__MSG_extDescription__",
   "icons": {
     "16": "icon16.png",
     "32": "icon32.png",
@@ -47,5 +47,6 @@
   "cross_origin_opener_policy": {
     "value": "same-origin"
   },
-  "short_name": "Chessic"
+  "short_name": "Chessic",
+  "default_locale": "en"
 }

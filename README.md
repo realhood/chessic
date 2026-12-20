@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://chromewebstore.google.com/detail/chessic-chess-opening-tra/hhfchgljagchbachgeejffnaieoacdho"><img src="https://img.shields.io/badge/Install%20from%20the%20Chrome%20Web%20Store-2f8f4e?style=for-the-badge&logo=googlechrome&logoColor=white" height="40" alt="Install Chessic from the Chrome Web Store"></a>
+  <a href="https://chromewebstore.google.com/detail/chessic-chess-opening-tra/hhfchgljagchbachgeejffnaieoacdho?utm_source=github&utm_medium=readme&utm_campaign=install-button"><img src="https://img.shields.io/badge/Install%20from%20the%20Chrome%20Web%20Store-2f8f4e?style=for-the-badge&logo=googlechrome&logoColor=white" height="40" alt="Install Chessic from the Chrome Web Store"></a>
 </p>
 
 <p align="center">
@@ -26,7 +26,7 @@
 
 ## Install
 
-[Add Chessic to Chrome](https://chromewebstore.google.com/detail/chessic-chess-opening-tra/hhfchgljagchbachgeejffnaieoacdho), then open it with the toolbar icon or Alt+Shift+O.
+[Add Chessic to Chrome](https://chromewebstore.google.com/detail/chessic-chess-opening-tra/hhfchgljagchbachgeejffnaieoacdho?utm_source=github&utm_medium=readme&utm_campaign=install-text), then open it with the toolbar icon or Alt+Shift+O.
 
 ## Features
 
