@@ -96,5 +96,5 @@ export async function reviewGame(sans: string[], evaluate: Evaluate, onProgress?
       loss, judgement: isBest ? undefined : judge(loss),
     };
   });
-  return { moves, accuracy: gameAccuracy(whiteCp) };
+  return { moves, whiteCp, accuracy: gameAccuracy(whiteCp) }; // whiteCp: one score per position, for the graph
 }

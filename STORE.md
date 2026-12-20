@@ -22,14 +22,15 @@ TRAIN YOUR REPERTOIRE
 • A badge shows how many positions are due, and a daily reminder keeps you on track.
 
 LEARN OPENINGS
-• 10 starter lessons, 5 for White and 5 for Black: Italian, Ruy Lopez, Scotch, London, Queen's Gambit, Sicilian Najdorf,
-  Caro-Kann, French Advance, Queen's Gambit Declined and King's Indian.
+• 30 lessons: 10 openings for White, 12 for Black and 8 famous traps, from the Italian, Ruy Lopez and London to the
+  Najdorf, Caro-Kann, Grünfeld and Berlin, plus Legal's Mate, the Fried Liver and the Lasker Trap.
 • A short explanation after every move, and one click adds the line to your repertoire.
 
 CHECK YOUR REAL GAMES
 • Enter your Lichess or Chess.com username to load your finished games.
 • See exactly where each game left your preparation; your own mistakes go back into review.
-• Review any finished game with Stockfish: accuracy for both sides and every inaccuracy, mistake and blunder.
+• Review any finished game with Stockfish: an evaluation graph, Lichess-style accuracy for both sides, and every
+  inaccuracy, mistake and blunder.
 
 PLAY AND PRACTISE
 • Play a human-like bot (Maia, rated 1100 to 1900) or Stockfish at four strengths.

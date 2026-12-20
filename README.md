@@ -33,11 +33,12 @@ and comes in brown, green or blue (Repertoire tab).
   Each game shows where it left your prep. If you played the wrong move, that position goes back into review (once per game).
   If your opponent played something your prep doesn't cover, **Add this line** puts the line in your repertoire so you can add your reply.
   Both sites' public APIs allow requests from the extension, so it needs no extra permissions.
-- Lessons: 10 starter openings (5 for White, 5 for Black). The panel plays the opponent's moves and you find yours,
+- Lessons: 30 lessons: 10 openings for White, 12 for Black, and 8 famous traps (Legal's Mate, Fried Liver, Halosar,
+  Blackburne Shilling, Englund, Lasker, Noah's Ark, and stopping Scholar's Mate). The panel plays the opponent's moves and you find yours,
   with a short explanation after each one. Finish one and add its line to your repertoire. Lessons live in `src/lessons.ts`,
   one line plus one note per learner move. Paid packs can use the same format.
 - Game review: **Review** on any game in My games runs Stockfish 19 (lite, single-threaded WASM) on every position.
-  It shows each side's accuracy and every inaccuracy (?!), mistake (?) and blunder (??). Click one to see the move played
+  It shows each side's accuracy and every inaccuracy (?!), mistake (?) and blunder (??). An evaluation graph shows the whole game; click it or use the arrow keys to jump to any move. Click a marked move to see the move played
   (red arrow) and the engine's choice (green). Move labels use Lichess's thresholds, and accuracy is a port of Lichess's
   formula (a volatility-weighted mean averaged with a harmonic mean, so one blunder costs what it should). Given Lichess's own
   evaluations, it reproduced Lichess's accuracy exactly for 74 of 75 analysed games (the other was 1 point off).

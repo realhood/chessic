@@ -124,6 +124,13 @@ ul.items { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .judge.inaccuracy { background: #e3a21a; }
 .judge.mistake { background: #e06c1f; }
 .judge.blunder { background: #c0392b; }
+.evalgraph { position: relative; width: 100%; height: 76px; border-radius: 8px; overflow: hidden; background: #403b35; cursor: pointer; }
+.evalgraph svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.evalgraph .dot { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; border: 1.5px solid #fff; }
+.evalgraph .dot.inaccuracy { background: #e3a21a; }
+.evalgraph .dot.mistake { background: #e06c1f; }
+.evalgraph .dot.blunder { background: #c0392b; }
+.evalgraph .cursor { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--accent); }
 .accuracy { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
 
 .swatches { display: flex; gap: 8px; }

@@ -10,7 +10,7 @@ import { buildCards, buildTree, key, parseLines, toLine } from './repertoire.ts'
 import { checkGame, moveLabel } from './prep.ts';
 import { chessComGames, lichessGames, type Game } from './games.ts';
 import { lessons, type Lesson } from './lessons.ts';
-import { blunderCards, judge, moveLoss, reviewGame, winPct, type Eval, type Judgement } from './review.ts';
+import { blunderCards, judge, moveLoss, reviewGame, winPct, type Eval, type Judgement, type MoveReview } from './review.ts';
 import { createEngine } from './engine.ts';
 import { newRating, pickPuzzle, type PuzzleSet } from './puzzles.ts';
 import { choose, maiaPolicy, type MaiaLevel } from './maia.ts';
@@ -292,16 +292,14 @@ $('save').addEventListener('click', () => {
 // ---- Lessons ----
 
 function renderLessons() {
-  for (const c of ['w', 'b'] as const) {
-    $(`lessons-${c}`).replaceChildren(
-      ...lessons.filter((l) => l.color === c).map((l) =>
-        el('li', {}, el('button', { className: 'item', onclick: () => runLesson(l) },
-          el('b', {}, l.title, el('span', { className: 'done', textContent: state.lessonsDone.includes(l.id) ? '✓ Done' : '' })),
-          el('small', { textContent: l.line }),
-        )),
-      ),
-    );
-  }
+  const item = (l: Lesson) =>
+    el('li', {}, el('button', { className: 'item', onclick: () => runLesson(l) },
+      el('b', {}, l.trap ? `${l.title} (${colorName(l.color)})` : l.title,
+        el('span', { className: 'done', textContent: state.lessonsDone.includes(l.id) ? '✓ Done' : '' })),
+      el('small', { textContent: l.line }),
+    ));
+  for (const c of ['w', 'b'] as const) $(`lessons-${c}`).replaceChildren(...lessons.filter((l) => !l.trap && l.color === c).map(item));
+  $('lessons-t').replaceChildren(...lessons.filter((l) => l.trap).map(item));
 }
 renderLessons();
 
@@ -458,37 +456,98 @@ async function runReview(game: Game, color: Color, opponent: string, meLabel = '
   }
   if (!r || mine !== session) return;
   const other: Color = color === 'w' ? 'b' : 'w';
-  const added = addFixes(blunderCards(r.moves, color));
-  say(`Review done.${added ? ` ${added} of your mistakes added to Train as drills.` : ''} Pick a marked move to see it on the board.`, 'good');
+  const review = r;
+  const added = addFixes(blunderCards(review.moves, color));
+  say(`Review done.${added ? ` ${added} of your mistakes added to Train as drills.` : ''} Click the graph or a marked move to see it on the board.`, 'good');
   panel.append(
     el('div', { className: 'accuracy' },
-      el('div', { className: 'stat' }, el('strong', { textContent: `${r.accuracy[color]}%` }), el('span', { textContent: meLabel })),
-      el('div', { className: 'stat' }, el('strong', { textContent: `${r.accuracy[other]}%` }), el('span', { textContent: `${opponent}` })),
+      el('div', { className: 'stat' }, el('strong', { textContent: `${review.accuracy[color]}%` }), el('span', { textContent: meLabel })),
+      el('div', { className: 'stat' }, el('strong', { textContent: `${review.accuracy[other]}%` }), el('span', { textContent: `${opponent}` })),
     ),
   );
-  const marked = r.moves.filter((m) => m.judgement);
-  if (!marked.length) return void panel.append(el('span', { className: 'hint', textContent: 'No inaccuracies or worse. Clean game!' }));
   const list = el('ul', { className: 'moves' });
-  for (const m of marked) {
-    const who = (m.ply % 2 === 0 ? 'w' : 'b') === color ? 'You' : opponent;
-    const b = el('button', { type: 'button' },
-      el('span', { className: `judge ${m.judgement}`, textContent: marks[m.judgement!] }),
-      `${moveLabel(m.ply, m.san)} · ${who} · best ${m.bestSan ?? '–'}`,
-    );
-    b.onclick = () => {
-      for (const x of list.querySelectorAll('button')) x.setAttribute('aria-pressed', String(x === b));
-      const chess = new Chess(m.fen);
-      ground.set({ lastMove: undefined });
-      place(chess);
+  const buttons = new Map<number, HTMLButtonElement>();
+  // Shows the position before a marked move with both arrows, or the position after any other move.
+  const showPly = (ply: number) => {
+    const m = review.moves[ply];
+    graph.select(ply);
+    for (const [p, b] of buttons) b.setAttribute('aria-pressed', String(p === ply));
+    ground.set({ lastMove: undefined });
+    if (m.judgement) {
+      place(new Chess(m.fen));
       ground.setAutoShapes([
         { orig: m.from as Key, dest: m.to as Key, brush: 'red' },
         ...(m.bestFrom ? [{ orig: m.bestFrom as Key, dest: m.bestTo as Key, brush: 'green' }] : []),
       ]);
       say(`${moveLabel(m.ply, m.san)} was ${m.judgement === 'inaccuracy' ? 'an' : 'a'} ${m.judgement}. Red: the move played. Green: the engine's choice, ${m.bestSan}.`, 'bad');
-    };
+    } else {
+      const chess = new Chess(m.fen);
+      chess.move(m.san);
+      ground.setAutoShapes([]);
+      place(chess, m);
+      say(`${moveLabel(m.ply, m.san)} · score ${scoreText(review.whiteCp[ply + 1])}`);
+    }
+  };
+  const graph = evalGraph(review.whiteCp, review.moves, showPly);
+  panel.append(graph);
+  const marked = review.moves.filter((m) => m.judgement);
+  if (!marked.length) return void panel.append(el('span', { className: 'hint', textContent: 'No inaccuracies or worse. Clean game!' }));
+  for (const m of marked) {
+    const who = (m.ply % 2 === 0 ? 'w' : 'b') === color ? 'You' : opponent;
+    const b = el('button', { type: 'button', onclick: () => showPly(m.ply) },
+      el('span', { className: `judge ${m.judgement}`, textContent: marks[m.judgement!] }),
+      `${moveLabel(m.ply, m.san)} · ${who} · best ${m.bestSan ?? '–'}`,
+    );
+    buttons.set(m.ply, b);
     list.append(el('li', {}, b));
   }
   panel.append(list);
+}
+
+// White's win chance over the game: white fills from the bottom, dots mark inaccuracies, mistakes and blunders.
+// Click or use the arrow keys to pick a move.
+function evalGraph(whiteCp: number[], moves: MoveReview[], onPick: (ply: number) => void) {
+  const n = moves.length;
+  const x = (i: number) => (n ? (i / n) * 100 : 0);
+  const y = (i: number) => 100 - winPct(whiteCp[i]);
+  const pts = whiteCp.map((_, i) => `${x(i).toFixed(2)},${y(i).toFixed(2)}`).join(' ');
+  const box = el('div', { className: 'evalgraph', tabIndex: 0, role: 'slider', ariaLabel: 'Evaluation graph. Pick a move.' });
+  box.ariaValueMin = '1';
+  box.ariaValueMax = String(n);
+  // markup built from numbers only
+  box.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+    <polygon points="0,100 ${pts} 100,100" fill="#f3f1ec"/>
+    <line x1="0" y1="50" x2="100" y2="50" stroke="#8a847b" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/></svg>`;
+  for (const m of moves) {
+    if (!m.judgement) continue;
+    const dot = el('span', { className: `dot ${m.judgement}` });
+    dot.style.left = `${x(m.ply + 1)}%`;
+    dot.style.top = `${y(m.ply + 1)}%`;
+    box.append(dot);
+  }
+  const cursor = el('span', { className: 'cursor', hidden: true });
+  box.append(cursor);
+  let sel = -1;
+  const pick = (ply: number) => n && onPick(Math.max(0, Math.min(n - 1, ply)));
+  box.onclick = (e) => {
+    const r = box.getBoundingClientRect();
+    pick(Math.round(((e.clientX - r.left) / r.width) * n) - 1);
+  };
+  box.onkeydown = (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      pick(sel + (e.key === 'ArrowRight' ? 1 : -1));
+    }
+  };
+  return Object.assign(box, {
+    select(ply: number) {
+      sel = ply;
+      cursor.hidden = false;
+      cursor.style.left = `${x(ply + 1)}%`;
+      box.ariaValueNow = String(ply + 1);
+      box.ariaValueText = moveLabel(ply, moves[ply].san);
+    },
+  });
 }
 
 // ---- Practice games with a blunder guard ----

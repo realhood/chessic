@@ -1,5 +1,6 @@
 // Starter lessons. Paid packs can use this same shape: one note per move the learner makes.
-export type Lesson = { id: string; title: string; color: 'w' | 'b'; line: string; notes: string[] };
+// `trap`: the learner springs a well-known trap; these are listed apart from the openings.
+export type Lesson = { id: string; title: string; color: 'w' | 'b'; line: string; notes: string[]; trap?: boolean };
 
 export const lessons: Lesson[] = [
   {
@@ -113,6 +114,254 @@ export const lessons: Lesson[] = [
       'Stop e5 and prepare ...e5 yourself.',
       'Castle before the centre opens.',
       'Strike back in the centre: the key King’s Indian break.',
+    ],
+  },
+
+  // ---- More openings for White ----
+  {
+    id: 'vienna-gambit', title: 'Vienna Gambit', color: 'w',
+    line: '1. e4 e5 2. Nc3 Nf6 3. f4 d5 4. fxe5 Nxe4 5. Nf3',
+    notes: [
+      'Take the centre and open lines for your queen and bishop.',
+      'Develop and support e4, keeping the f-pawn free to advance.',
+      'The Vienna Gambit: hit e5 and open the f-file.',
+      'Capture and attack the knight on f6.',
+      'Develop and protect e5: White has more space.',
+    ],
+  },
+  {
+    id: 'kings-gambit', title: 'King’s Gambit', color: 'w',
+    line: '1. e4 e5 2. f4 exf4 3. Nf3 g5 4. h4',
+    notes: [
+      'Take the centre and open lines for your queen and bishop.',
+      'Offer a pawn to pull Black’s e-pawn away and open the f-file.',
+      'Develop and stop ...Qh4+.',
+      'Undermine the g5 pawn before it can protect f4.',
+    ],
+  },
+  {
+    id: 'english', title: 'English Opening', color: 'w',
+    line: '1. c4 e5 2. Nc3 Nf6 3. g3 d5 4. cxd5 Nxd5 5. Bg2',
+    notes: [
+      'Control d5 from the side: a flexible start.',
+      'Develop and add pressure on d5.',
+      'Prepare to fianchetto your bishop on the long diagonal.',
+      'Trade a wing pawn for Black’s centre pawn.',
+      'The bishop bears down on the long diagonal and the knight on d5.',
+    ],
+  },
+  {
+    id: 'catalan', title: 'Catalan', color: 'w',
+    line: '1. d4 Nf6 2. c4 e6 3. g3 d5 4. Bg2 Be7 5. Nf3 O-O 6. O-O',
+    notes: [
+      'Claim the centre with the queen’s pawn.',
+      'Add pressure on d5 from the side.',
+      'Prepare the Catalan bishop on g2.',
+      'The bishop eyes d5 and Black’s queenside.',
+      'Develop and get ready to castle.',
+      'King to safety; the pressure on the long diagonal stays.',
+    ],
+  },
+  {
+    id: 'evans-gambit', title: 'Evans Gambit', color: 'w',
+    line: '1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. b4 Bxb4 5. c3 Ba5 6. d4',
+    notes: [
+      'Take the centre and open lines for your queen and bishop.',
+      'Develop with a threat: the knight attacks e5.',
+      'The bishop aims at f7.',
+      'The Evans Gambit: give a pawn to gain time for c3 and d4.',
+      'Gain time on the bishop and prepare d4.',
+      'Build a big centre with quick development.',
+    ],
+  },
+
+  // ---- More openings for Black ----
+  {
+    id: 'dragon', title: 'Sicilian Dragon', color: 'b',
+    line: '1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 g6',
+    notes: [
+      'Fight for d4 with a wing pawn.',
+      'Keep the knight out of e5 and free your c8 bishop.',
+      'Trade a wing pawn for a centre pawn.',
+      'Develop with a threat on e4.',
+      'The Dragon: the bishop goes to g7 and breathes fire down the long diagonal.',
+    ],
+  },
+  {
+    id: 'scandinavian', title: 'Scandinavian Defence', color: 'b',
+    line: '1. e4 d5 2. exd5 Qxd5 3. Nc3 Qa5 4. d4 Nf6 5. Nf3 c6',
+    notes: [
+      'Challenge e4 at once.',
+      'Recapture with the queen: it gets chased, but Black develops freely.',
+      'Step aside to a safe square that watches the queenside.',
+      'Develop and control e4.',
+      'Make room for the queen to retreat and keep the position solid.',
+    ],
+  },
+  {
+    id: 'petroff', title: 'Petroff Defence', color: 'b',
+    line: '1. e4 e5 2. Nf3 Nf6 3. Nxe5 d6 4. Nf3 Nxe4',
+    notes: [
+      'Meet e4 with a classical stake in the centre.',
+      'Counterattack e4 instead of defending e5.',
+      'Kick the knight first: grabbing e4 at once runs into Qe2.',
+      'Now win the pawn back: material is level.',
+    ],
+  },
+  {
+    id: 'nimzo-indian', title: 'Nimzo-Indian Defence', color: 'b',
+    line: '1. d4 Nf6 2. c4 e6 3. Nc3 Bb4 4. e3 O-O',
+    notes: [
+      'Control e4 without committing a pawn.',
+      'Open the diagonal for your dark-squared bishop.',
+      'Pin the c3 knight and fight for e4.',
+      'King to safety before the centre opens.',
+    ],
+  },
+  {
+    id: 'slav', title: 'Slav Defence', color: 'b',
+    line: '1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 dxc4',
+    notes: [
+      'Meet d4 with a classical stake in the centre.',
+      'Support d5 with a pawn and keep your c8 bishop free.',
+      'Develop and defend d5.',
+      'Take c4; ...Bf5 and ...e6 give Black an easy game.',
+    ],
+  },
+  {
+    id: 'grunfeld', title: 'Grünfeld Defence', color: 'b',
+    line: '1. d4 Nf6 2. c4 g6 3. Nc3 d5 4. cxd5 Nxd5 5. e4 Nxc3 6. bxc3 Bg7',
+    notes: [
+      'Control e4 without committing a pawn.',
+      'Prepare to fianchetto your bishop.',
+      'The Grünfeld: strike at the centre straight away.',
+      'Recapture and invite White to build a centre.',
+      'Trade knights: White’s big centre becomes a target.',
+      'The bishop on the long diagonal attacks White’s centre.',
+    ],
+  },
+  {
+    id: 'berlin', title: 'Berlin Defence', color: 'b',
+    line: '1. e4 e5 2. Nf3 Nc6 3. Bb5 Nf6 4. O-O Nxe4 5. d4 Nd6 6. Bxc6 dxc6 7. dxe5 Nf5 8. Qxd8+ Kxd8',
+    notes: [
+      'Meet e4 with a classical stake in the centre.',
+      'Develop and defend e5.',
+      'The Berlin: counterattack e4.',
+      'Take the pawn: it is safe because ...Nd6 follows.',
+      'Hit the bishop and bring the knight back at the same time.',
+      'Recapture towards the centre, opening lines for your bishops.',
+      'The knight finds a good square.',
+      'The Berlin endgame: no castling, but Black has the bishop pair and a very solid position.',
+    ],
+  },
+
+  // ---- Traps and tricks ----
+  {
+    id: 'legals-mate', title: 'Legal’s Mate', color: 'w', trap: true,
+    line: '1. e4 e5 2. Nf3 d6 3. Bc4 Bg4 4. Nc3 g6 5. Nxe5 Bxd1 6. Bxf7+ Ke7 7. Nd5#',
+    notes: [
+      'Take the centre and open lines for your queen and bishop.',
+      'Develop with a threat: the knight attacks e5.',
+      'The bishop aims at f7.',
+      'Develop; Black’s pin on the f3 knight looks annoying.',
+      'The trick: ignore the pin and offer your queen!',
+      'Check, driving the king to e7.',
+      'Legal’s Mate: three minor pieces checkmate the king.',
+    ],
+  },
+  {
+    id: 'fried-liver', title: 'Fried Liver Attack', color: 'w', trap: true,
+    line: '1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5 d5 5. exd5 Nxd5 6. Nxf7 Kxf7 7. Qf3+',
+    notes: [
+      'Take the centre and open lines for your queen and bishop.',
+      'Develop with a threat: the knight attacks e5.',
+      'The bishop aims at f7.',
+      'Attack f7 with knight and bishop together.',
+      'Take on d5: Black’s natural recapture walks into a sacrifice.',
+      'The Fried Liver: sacrifice the knight to drag the king out.',
+      'Check, hitting the pinned knight on d5: Black’s king is in serious danger.',
+    ],
+  },
+  {
+    id: 'halosar-trap', title: 'Halosar Trap', color: 'w', trap: true,
+    line: '1. d4 d5 2. e4 dxe4 3. Nc3 Nf6 4. f3 exf3 5. Qxf3 Qxd4 6. Be3 Qb4 7. O-O-O Bg4 8. Nb5 Bxf3 9. Nxc7#',
+    notes: [
+      'Claim the centre with the queen’s pawn.',
+      'The Blackmar-Diemer Gambit: offer a pawn for fast development.',
+      'Develop and put pressure on e4.',
+      'Offer a second pawn to open the f-file.',
+      'Recapture: the queen joins the attack.',
+      'Develop with a threat on Black’s queen.',
+      'Castle long: the rook lands on the open d-file.',
+      'Ignore the attack on your queen and jump towards c7.',
+      'The Halosar Trap: knight mate, while the rook guards the d-file.',
+    ],
+  },
+  {
+    id: 'stop-scholars-mate', title: 'Stopping Scholar’s Mate', color: 'b', trap: true,
+    line: '1. e4 e5 2. Bc4 Nc6 3. Qh5 g6 4. Qf3 Nf6',
+    notes: [
+      'Meet e4 with a classical stake in the centre.',
+      'Develop and defend e5.',
+      'Block the queen’s path to f7 and chase it away.',
+      'Block the f-file and develop: the attack is over, and White’s queen is misplaced.',
+    ],
+  },
+  {
+    id: 'blackburne-shilling', title: 'Blackburne Shilling Trap', color: 'b', trap: true,
+    line: '1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4 4. Nxe5 Qg5 5. Nxf7 Qxg2 6. Rf1 Qxe4+ 7. Be2 Nf3#',
+    notes: [
+      'Meet e4 with a classical stake in the centre.',
+      'Develop and defend e5.',
+      'A cheeky knight move that seems to drop e5.',
+      'Hit the knight on e5 and the g2 pawn together.',
+      'Take g2 and attack the rook.',
+      'Check, forcing the bishop to block.',
+      'Mate: the bishop is pinned and the king has no squares.',
+    ],
+  },
+  {
+    id: 'englund-trap', title: 'Englund Gambit Trap', color: 'b', trap: true,
+    line: '1. d4 e5 2. dxe5 Nc6 3. Nf3 Qe7 4. Bf4 Qb4+ 5. Bd2 Qxb2 6. Bc3 Bb4 7. Qd2 Bxc3 8. Qxc3 Qc1#',
+    notes: [
+      'The Englund Gambit: offer a pawn straight away.',
+      'Attack the e5 pawn.',
+      'Pile up on e5, and set the trap.',
+      'Check, hitting the b2 pawn at the same time.',
+      'Grab the pawn and attack the rook.',
+      'Pin the bishop to the king.',
+      'Take it: White has to recapture with the queen.',
+      'Checkmate on the back rank.',
+    ],
+  },
+  {
+    id: 'lasker-trap', title: 'Lasker Trap', color: 'b', trap: true,
+    line: '1. d4 d5 2. c4 e5 3. dxe5 d4 4. e3 Bb4+ 5. Bd2 dxe3 6. Bxb4 exf2+ 7. Ke2 fxg1=N+',
+    notes: [
+      'Meet d4 with a classical stake in the centre.',
+      'The Albin Countergambit: hit back in the centre.',
+      'The pawn cramps White and sets a trap.',
+      'Check: White blocks with the bishop.',
+      'Attack f2 and the bishop at the same time.',
+      'Check, and the pawn hits the knight on g1.',
+      'The Lasker Trap: promote to a knight with check and win material.',
+    ],
+  },
+  {
+    id: 'noahs-ark', title: 'Noah’s Ark Trap', color: 'b', trap: true,
+    line: '1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 d6 5. d4 b5 6. Bb3 Nxd4 7. Nxd4 exd4 8. Qxd4 c5 9. Qd5 Be6 10. Qc6+ Bd7 11. Qd5 c4',
+    notes: [
+      'Meet e4 with a classical stake in the centre.',
+      'Develop and defend e5.',
+      'Ask the bishop what it wants.',
+      'Solid support for e5.',
+      'Chase the bishop.',
+      'Take on d4.',
+      'Recapture: if the queen takes back, the trap is on.',
+      'Attack the queen.',
+      'Attack the queen again.',
+      'Block the check.',
+      'Noah’s Ark: the bishop on b3 is trapped by the pawns.',
     ],
   },
 ];
