@@ -1,0 +1,78 @@
+# Chrome Web Store listing
+
+Copy these into the Developer Dashboard. Store assets are in `store/`.
+
+## Store listing
+
+**Title** (from the manifest): Chessic: Chess Opening Trainer & Puzzles
+
+**Summary** (from the manifest, 132 characters max):
+Learn chess openings with spaced repetition, lessons, puzzles, a human-like bot and engine review. Free and private.
+
+**Category:** Education · **Language:** English
+
+**Description:**
+
+Chessic is a free chess opening trainer that helps you learn your openings and stop repeating the same mistakes. It lives in Chrome's side panel,
+runs entirely on your computer, and is free and open source: no account, no ads, no subscription.
+
+TRAIN YOUR REPERTOIRE
+• Paste your lines and drill every position where it is your move.
+• Spaced repetition (FSRS) brings each position back just before you would forget it.
+• A badge shows how many positions are due, and a daily reminder keeps you on track.
+
+LEARN OPENINGS
+• 10 starter lessons, 5 for White and 5 for Black: Italian, Ruy Lopez, Scotch, London, Queen's Gambit, Sicilian Najdorf,
+  Caro-Kann, French Advance, Queen's Gambit Declined and King's Indian.
+• A short explanation after every move, and one click adds the line to your repertoire.
+
+CHECK YOUR REAL GAMES
+• Enter your Lichess or Chess.com username to load your finished games.
+• See exactly where each game left your preparation; your own mistakes go back into review.
+• Review any finished game with Stockfish: accuracy for both sides and every inaccuracy, mistake and blunder.
+
+PLAY AND PRACTISE
+• Play a human-like bot (Maia, rated 1100 to 1900) or Stockfish at four strengths.
+• Optional blunder guard stops a blunder once and asks you to look again.
+• Live score and move marks, shown right away or one move later.
+• Friend mode: two players take turns on one board.
+• Every blunder becomes a drill, so you practise the position until you get it right.
+
+PUZZLES BY OPENING
+• 5,600+ real-game puzzles from the Lichess puzzle database, across 136 openings.
+• Your puzzle rating adapts, so each puzzle matches your level.
+
+PRIVATE BY DESIGN
+• Everything is stored on your device. The extension never reads or changes the websites you visit.
+• The only network requests are the ones you start, to download your finished games.
+
+FOR STUDY, NOT FOR LIVE GAMES
+Chess sites do not allow engine help during games. Chessic is built for preparation and review: its engine only
+analyses finished games, puzzles and games played inside the panel.
+
+Chessic is not affiliated with or endorsed by Lichess or Chess.com.
+
+## Privacy practices tab
+
+**Single purpose:** Help players learn chess openings and improve through drills, lessons, puzzles, practice games and
+review of their finished games.
+
+**Permission justifications:**
+- `sidePanel`: the whole app runs in Chrome's side panel.
+- `storage`: saves the user's repertoire, progress and settings on their device.
+- `alarms`: refreshes the due-review badge and schedules the daily reminder.
+- `notifications`: shows the optional daily "positions due for review" reminder.
+
+**Host permissions:** none.
+
+**Remote code:** No. All JavaScript and WebAssembly (Stockfish, ONNX runtime) and the Maia models are packaged in the
+extension.
+
+**Data usage:** The extension does not collect or transmit user data. Check every "does not" box and certify the
+disclosures. Privacy policy URL: link to PRIVACY.md in the public GitHub repository.
+
+## Assets
+
+- `store/screenshot-1.png` … `screenshot-5.png`: 1280×800 screenshots.
+- `store/promo-small.png`: 440×280 small promo tile.
+- `public/icon128.png`: store icon.

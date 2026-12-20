@@ -1,0 +1,55 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { blunderCards, judge, moveLoss, reviewGame, winPct } from './review.ts';
+
+test('win curve and thresholds', () => {
+  assert.equal(winPct(0), 50);
+  assert.ok(winPct(300) > 75 && winPct(-300) < 25);
+  assert.equal(judge(4), undefined);
+  assert.equal(judge(5), 'inaccuracy');
+  assert.equal(judge(12), 'mistake');
+  assert.equal(judge(40), 'blunder');
+});
+
+test('a move that drops a piece is a blunder; best moves are never judged', async () => {
+  // Scholar's-mate-ish line: Black's 3...Nf6?? allows Qxf7#
+  const sans = 'e4 e5 Bc4 Nc6 Qh5 Nf6 Qxf7#'.split(' ');
+  const table: Record<number, { cp: number; best: string }> = {
+    0: { cp: 30, best: 'e2e4' }, 1: { cp: -30, best: 'e7e5' }, 2: { cp: 30, best: 'f1c4' },
+    3: { cp: -20, best: 'b8c6' }, 4: { cp: 20, best: 'd1h5' }, 5: { cp: -40, best: 'g7g6' },
+    6: { cp: 10000, best: 'h5f7' }, 7: { cp: -10000, best: '(none)' },
+  };
+  let n = 0;
+  const r = await reviewGame(sans, async () => table[n++]);
+  assert.ok(r);
+  const nf6 = r.moves[5];
+  assert.equal(nf6.san, 'Nf6');
+  assert.equal(nf6.judgement, 'blunder');
+  assert.equal(nf6.bestSan, 'g6');
+  assert.equal(r.moves[6].judgement, undefined); // Qxf7# is the best move
+  assert.ok(r.accuracy.w > r.accuracy.b);
+});
+
+test('cancelling stops the review', async () => {
+  const r = await reviewGame(['e4'], async () => ({ cp: 0, best: 'e2e4' }), () => false);
+  assert.equal(r, undefined);
+});
+
+test('moveLoss: dropping from equal to -5 is a blunder, keeping the balance is not', () => {
+  assert.equal(judge(moveLoss(0, 500)), 'blunder'); // after my move the opponent is +5
+  assert.equal(moveLoss(0, 0), 0);
+  assert.equal(judge(moveLoss(30, -10)), undefined);
+  assert.equal(moveLoss(-10000, -10000), 0, 'nothing to lose in a lost position');
+});
+
+test('blunderCards keeps only my blunders and mistakes, answered with the best move', async () => {
+  const sans = 'e4 e5 Bc4 Nc6 Qh5 Nf6 Qxf7#'.split(' ');
+  const table = [30, -30, 30, -20, 20, -40, 10000, -10000].map((cp, i) => ({ cp, best: ['e2e4', 'e7e5', 'f1c4', 'b8c6', 'd1h5', 'g7g6', 'h5f7', '(none)'][i] }));
+  let n = 0;
+  const r = await reviewGame(sans, async () => table[n++]);
+  const black = blunderCards(r!.moves, 'b');
+  assert.equal(black.length, 1);
+  assert.equal(black[0].san, 'g6');
+  assert.equal(black[0].fen, r!.moves[5].fen);
+  assert.equal(blunderCards(r!.moves, 'w').length, 0);
+});

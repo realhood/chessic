@@ -1,0 +1,32 @@
+{
+  "name": "chessic",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "GPL-3.0-or-later",
+  "scripts": {
+    "engine": "mkdir -p public/stockfish && cp node_modules/stockfish/bin/stockfish-19-lite-single.* node_modules/stockfish/bin/stockfish-19-lite.js node_modules/stockfish/bin/stockfish-19-lite.wasm node_modules/stockfish/Copying.txt public/stockfish/",
+    "predev": "npm run engine",
+    "dev": "vite",
+    "prebuild": "npm run engine",
+    "build": "vite build",
+    "test": "node --test src/*.test.ts",
+    "puzzles": "curl -sf https://database.lichess.org/lichess_db_puzzle.csv.zst | zstd -dc | node scripts/build-puzzles.ts",
+    "icons": "python3 -I scripts/build-icons.py",
+    "maia": "sh scripts/build-maia.sh",
+    "store-images": "python3 -I scripts/build-store.py",
+    "package": "npm test && npm run build && rm -f store/chessic-$npm_package_version.zip && cd dist && zip -qrX ../store/chessic-$npm_package_version.zip . -x 'icon.svg' && cd .. && echo packaged store/chessic-$npm_package_version.zip"
+  },
+  "dependencies": {
+    "chess.js": "^1.4.0",
+    "chessground": "^9.2.1",
+    "onnxruntime-web": "^1.31.1",
+    "stockfish": "^19.0.2",
+    "ts-fsrs": "^6.0.1"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.0.300",
+    "typescript": "^5.7.0",
+    "vite": "^6.0.0"
+  }
+}

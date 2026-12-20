@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Chessic</title>
+</head>
+<body>
+  <header class="bar">
+    <div class="brand"><img class="mark" src="./icon48.png" width="26" height="26" alt="" />Chessic</div>
+    <div class="pills">
+      <span id="due-pill" class="pill" title="Positions due for review"></span>
+      <span id="rating-pill" class="pill" title="Your puzzle rating"></span>
+    </div>
+  </header>
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button role="tab" data-tab="train" aria-selected="true">Train</button>
+    <button role="tab" data-tab="play" aria-selected="false">Play</button>
+    <button role="tab" data-tab="lessons" aria-selected="false">Lessons</button>
+    <button role="tab" data-tab="puzzles" aria-selected="false">Puzzles</button>
+    <button role="tab" data-tab="games" aria-selected="false">Games</button>
+    <button role="tab" data-tab="repertoire" aria-selected="false">Repertoire</button>
+  </nav>
+
+  <main>
+    <div class="board-wrap"><div id="board"></div></div>
+    <div id="evalbar" class="evalbar" hidden aria-label="Engine score"><span id="eval-fill"></span><b id="eval-text"></b></div>
+    <div id="status" class="status" role="status" data-kind="info"></div>
+    <div id="panel" class="actions"></div>
+
+    <section class="tab" id="tab-train" role="tabpanel">
+      <div class="stats">
+        <div class="stat"><strong id="st-due">0</strong><span>Due now</span></div>
+        <div class="stat"><strong id="st-learning">0</strong><span>Learning</span></div>
+        <div class="stat"><strong id="st-known">0</strong><span>Known</span></div>
+        <div class="stat"><strong id="st-fixes">0</strong><span>Blunders to fix</span></div>
+      </div>
+      <div class="card" id="train-empty" hidden>
+        <h2>Build your repertoire</h2>
+        <p class="hint">Start with a lesson and add its line, or paste the lines you already play.</p>
+        <div class="row">
+          <button class="btn primary" data-go="lessons">Browse lessons</button>
+          <button class="btn" data-go="repertoire">Add my lines</button>
+        </div>
+      </div>
+      <p class="hint" id="next-review"></p>
+    </section>
+
+    <section class="tab" id="tab-play" role="tabpanel" hidden>
+      <div class="card">
+        <h2>Practice game</h2>
+        <label class="field">Opponent
+          <select id="play-opp"><option value="bot">The bot</option><option value="friend">A friend, on this board (take turns)</option></select>
+        </label>
+        <div class="row" id="bot-options">
+          <label class="field" style="flex:1">Play as
+            <select id="play-color"><option value="w">White</option><option value="b">Black</option><option value="r">Random</option></select>
+          </label>
+          <label class="field" style="flex:1">Bot level
+            <select id="play-level">
+              <optgroup label="Plays like a human (Maia)">
+                <option value="maia1100">Rated 1100</option><option value="maia1300">Rated 1300</option><option value="maia1500">Rated 1500</option>
+                <option value="maia1700">Rated 1700</option><option value="maia1900">Rated 1900</option>
+              </optgroup>
+              <optgroup label="Stockfish">
+                <option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option><option value="max">Strongest</option>
+              </optgroup>
+            </select>
+          </label>
+        </div>
+        <label class="check" id="guard-option"><input type="checkbox" id="play-guard" checked /> Blunder guard: stop a blunder once and ask me to look again</label>
+        <label class="check"><input type="checkbox" id="play-live" checked /> Score and marks: show the evaluation and mark mistakes</label>
+        <label class="field">Show marks
+          <select id="play-timing"><option value="now">Right after the move</option><option value="next">One move later</option></select>
+        </label>
+        <button class="btn primary" id="play-start">Start game</button>
+        <p class="hint" id="play-hint">Positions where the guard stops you, and blunders found when you review the game, become drills in Train.</p>
+      </div>
+    </section>
+
+    <section class="tab" id="tab-lessons" role="tabpanel" hidden>
+      <div class="card"><h2>For White</h2><ul class="items" id="lessons-w"></ul></div>
+      <div class="card"><h2>For Black</h2><ul class="items" id="lessons-b"></ul></div>
+    </section>
+
+    <section class="tab" id="tab-puzzles" role="tabpanel" hidden>
+      <div class="card">
+        <div class="row" style="justify-content: space-between">
+          <div><div class="big" id="puzzle-rating">1500</div><span class="hint">Your puzzle rating</span></div>
+          <button class="btn primary" id="puzzle-start">Start puzzles</button>
+        </div>
+        <label class="field">Opening <select id="family"><option>Loading…</option></select></label>
+        <p class="hint">Real-game puzzles from the Lichess puzzle database (public domain). Each one matches your level.</p>
+      </div>
+    </section>
+
+    <section class="tab" id="tab-games" role="tabpanel" hidden>
+      <div class="card">
+        <label class="field">Lichess username <input id="lichess" autocomplete="off" spellcheck="false" /></label>
+        <label class="field">Chess.com username <input id="chesscom" autocomplete="off" spellcheck="false" /></label>
+        <div class="row">
+          <button class="btn primary" id="latest">Review my latest game</button>
+          <button class="btn" id="import">Check my recent games</button>
+        </div>
+        <p class="hint">Reads your last 20 finished games from each site.</p>
+      </div>
+      <p id="games-status" class="hint" role="status"></p>
+      <ul class="items" id="results"></ul>
+    </section>
+
+    <section class="tab" id="tab-repertoire" role="tabpanel" hidden>
+      <div class="card">
+        <label class="field">I play
+          <select id="color"><option value="w">White</option><option value="b">Black</option></select>
+        </label>
+        <label class="field" for="lines">Lines, one per row</label>
+        <textarea id="lines" rows="9" spellcheck="false" placeholder="1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4"></textarea>
+        <p id="error" class="error" role="alert"></p>
+        <div class="row"><button class="btn primary" id="save">Save repertoire</button><span class="hint" id="rep-count"></span></div>
+      </div>
+      <div class="card">
+        <h2>Board</h2>
+        <div class="swatches" role="group" aria-label="Board colours">
+          <button class="swatch" data-board="brown" style="--l:#f0d9b5;--d:#b58863" aria-label="Brown"></button>
+          <button class="swatch" data-board="green" style="--l:#ebecd0;--d:#739552" aria-label="Green"></button>
+          <button class="swatch" data-board="blue" style="--l:#dee3e6;--d:#8ca2ad" aria-label="Blue"></button>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="./src/main.ts"></script>
+</body>
+</html>
