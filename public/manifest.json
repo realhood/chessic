@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Chessic: Chess Opening Trainer & Puzzles",
-  "version": "1.1.2",
+  "version": "1.2.0",
   "description": "Learn chess openings with spaced repetition, lessons, puzzles, a human-like bot and engine review. Free and private.",
   "icons": {
     "16": "icon16.png",

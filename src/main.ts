@@ -14,6 +14,7 @@ import { blunderCards, judge, moveLoss, reviewGame, winPct, type Eval, type Judg
 import { createEngine } from './engine.ts';
 import { newRating, pickPuzzle, type PuzzleSet } from './puzzles.ts';
 import { choose, maiaPolicy, type MaiaLevel } from './maia.ts';
+import { REVIEW_URL, shouldAskForRating } from './rating.ts';
 
 type Color = 'w' | 'b';
 type Board = 'brown' | 'green' | 'blue';
@@ -22,7 +23,7 @@ type Level = 'easy' | 'medium' | 'hard' | 'max' | `maia${MaiaLevel}`;
 type State = {
   color: Color; text: string; cards: Card[]; lichess: string; chesscom: string; seen: string[];
   puzzleRating: number; puzzlesSeen: string[]; puzzleFamily: string; lessonsDone: string[]; board: Board;
-  fixes: Card[];
+  fixes: Card[]; goodMoments: number; ratingAnswered: boolean;
   play: { opponent: 'bot' | 'friend'; color: Color | 'r'; level: Level; guard: boolean; live: boolean; timing: 'now' | 'next' };
 };
 
@@ -40,7 +41,7 @@ async function load(): Promise<State> {
   const s: State = {
     color: 'w', text: '', cards: [], lichess: '', chesscom: '', seen: [],
     puzzleRating: 1500, puzzlesSeen: [], puzzleFamily: '', lessonsDone: [], board: 'brown',
-    fixes: [], ...saved,
+    fixes: [], goodMoments: 0, ratingAnswered: false, ...saved,
     play: { opponent: 'bot', color: 'w', level: 'maia1300', guard: true, live: true, timing: 'now', ...saved?.play },
   };
   return { ...s, cards: s.cards.map(migrate) }; // progress saved before FSRS
@@ -101,6 +102,7 @@ function refreshStats() {
   $('rating-pill').textContent = `Puzzles ${state.puzzleRating}`;
   $('puzzle-rating').textContent = String(state.puzzleRating);
   $('train-empty').hidden = allCards().length > 0;
+  $('rate-card').hidden = !shouldAskForRating(state.goodMoments, state.ratingAnswered);
   $('rep-count').textContent = state.cards.length ? `${state.cards.length} positions to practise` : '';
   const upcoming = allCards().filter((c) => c.due > now).map((c) => c.due);
   $('next-review').textContent = !due && upcoming.length ? `Next review: ${new Date(Math.min(...upcoming)).toLocaleString()}` : '';
@@ -231,7 +233,7 @@ const allCards = () => [...state.cards, ...state.fixes];
 
 function regrade(id: string, correct: boolean) {
   const g = (c: Card) => (c.id === id ? grade(c, correct) : c);
-  state = { ...state, cards: state.cards.map(g), fixes: state.fixes.map(g) };
+  state = { ...state, cards: state.cards.map(g), fixes: state.fixes.map(g), goodMoments: state.goodMoments + (correct ? 1 : 0) };
   save();
 }
 
@@ -291,6 +293,15 @@ function setRepertoire(color: Color, text: string): string | undefined {
   save();
 }
 
+// The rating card: either answer hides it for good.
+const answerRating = () => {
+  state = { ...state, ratingAnswered: true };
+  save();
+};
+$<HTMLAnchorElement>('rate-yes').href = REVIEW_URL;
+$('rate-yes').addEventListener('click', answerRating);
+$('rate-no').addEventListener('click', answerRating);
+
 $('save').addEventListener('click', () => {
   errorEl.textContent = setRepertoire(colorEl.value as Color, linesEl.value) ?? '';
   if (!errorEl.textContent) {
@@ -347,7 +358,7 @@ function runLesson(lesson: Lesson) {
   };
   const finish = () => {
     say(`${statusEl.textContent} Lesson complete!`, 'good');
-    state = { ...state, lessonsDone: [...new Set([...state.lessonsDone, lesson.id])] };
+    state = { ...state, lessonsDone: [...new Set([...state.lessonsDone, lesson.id])], goodMoments: state.goodMoments + 3 };
     save();
     renderLessons();
     if (lesson.color !== state.color && state.cards.length) {
@@ -407,6 +418,7 @@ function runPuzzle(family: string) {
   const done = (won: boolean, text: string) => {
     const before = state.puzzleRating;
     state.puzzleRating = newRating(before, rating, won);
+    if (won) state.goodMoments++;
     state.puzzlesSeen = [...state.puzzlesSeen.filter((p) => p !== id), id].slice(-5000);
     save();
     const delta = state.puzzleRating - before;
