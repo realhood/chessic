@@ -9,8 +9,11 @@ export type MoveReview = {
   bestSan?: string; bestFrom?: string; bestTo?: string; loss: number; judgement?: Judgement;
 };
 
-// Lichess's win-chance curve, 0-100 from White's view
-export const winPct = (whiteCp: number) => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * whiteCp)) - 1);
+// Lichess's win-chance curve, 0-100 from White's view; evaluations are capped at ±1000 cp (scalachess eval.scala)
+export const winPct = (whiteCp: number) => {
+  const cp = Math.max(-1000, Math.min(1000, whiteCp));
+  return 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);
+};
 
 // Lichess thresholds: 0.1 / 0.2 / 0.3 of winning chances on a -1..1 scale = 5 / 10 / 15 points here
 export const judge = (loss: number): Judgement | undefined =>
@@ -26,8 +29,44 @@ export function blunderCards(moves: MoveReview[], color: 'w' | 'b'): Card[] {
     .map((m) => newCard(m.fen, m.bestSan!));
 }
 
-// Lichess's per-move accuracy formula
-const moveAccuracy = (loss: number) => Math.min(100, Math.max(0, 103.1668 * Math.exp(-0.04354 * loss) - 3.1669));
+// Port of Lichess's AccuracyPercent (lila modules/analyse/src/main/AccuracyPercent.scala, AGPL), win% before/after a move.
+export function moveAccuracy(before: number, after: number) {
+  if (after >= before) return 100;
+  const raw = 103.1668100711649 * Math.exp(-0.04354415386753951 * (before - after)) - 3.166924740191411;
+  return Math.min(100, Math.max(0, raw + 1)); // +1: Lichess's bonus for imperfect analysis
+}
+
+const std = (xs: number[]) => {
+  const m = xs.reduce((a, b) => a + b, 0) / xs.length;
+  return Math.sqrt(xs.reduce((a, x) => a + (x - m) ** 2, 0) / xs.length);
+};
+
+// Game accuracy per side, as Lichess computes it: the mean of a volatility-weighted mean and a harmonic mean.
+// `whiteCps` has one evaluation per position (start included), from White's view; null where there is none,
+// and like Lichess, moves touching a missing evaluation are left out.
+export function gameAccuracy(whiteCps: (number | null)[]): { w: number; b: number } {
+  const wp = whiteCps.map((cp) => (cp === null ? null : winPct(cp)));
+  const size = Math.max(2, Math.min(8, Math.floor((whiteCps.length - 1) / 10)));
+  const first = wp.slice(0, size);
+  const windows: (number | null)[][] = Array(Math.max(0, Math.min(size, wp.length) - 2)).fill(first);
+  for (let i = 0; i + size <= wp.length; i++) windows.push(wp.slice(i, i + size));
+  if (wp.length < size) windows.push(wp); // Scala's sliding yields the whole list when it is shorter
+  const weights = windows.map((w) => (w.includes(null) ? null : Math.max(0.5, Math.min(12, std(w as number[])))));
+  const per: Record<'w' | 'b', { acc: number; weight: number }[]> = { w: [], b: [] };
+  for (let i = 0; i + 1 < wp.length && i < weights.length; i++) {
+    const [p, n, weight] = [wp[i], wp[i + 1], weights[i]];
+    if (p === null || n === null || weight === null) continue;
+    const white = i % 2 === 0;
+    per[white ? 'w' : 'b'].push({ acc: white ? moveAccuracy(p, n) : moveAccuracy(n, p), weight });
+  }
+  const side = (xs: { acc: number; weight: number }[]) => {
+    if (!xs.length) return 100;
+    const weighted = xs.reduce((a, x) => a + x.acc * x.weight, 0) / xs.reduce((a, x) => a + x.weight, 0);
+    const harmonic = xs.length / xs.reduce((a, x) => a + 1 / Math.max(1, x.acc), 0);
+    return Math.round((weighted + harmonic) / 2);
+  };
+  return { w: side(per.w), b: side(per.b) };
+}
 
 export async function reviewGame(sans: string[], evaluate: Evaluate, onProgress?: (done: number, total: number) => boolean | void) {
   const chess = new Chess();
@@ -57,10 +96,5 @@ export async function reviewGame(sans: string[], evaluate: Evaluate, onProgress?
       loss, judgement: isBest ? undefined : judge(loss),
     };
   });
-  // shortcut: plain mean; Lichess also weights by volatility. Fine for a personal review.
-  const accuracy = (side: 0 | 1) => {
-    const own = moves.filter((m) => m.ply % 2 === side);
-    return own.length ? Math.round(own.reduce((s, m) => s + moveAccuracy(m.loss), 0) / own.length) : 100;
-  };
-  return { moves, accuracy: { w: accuracy(0), b: accuracy(1) } };
+  return { moves, accuracy: gameAccuracy(whiteCp) };
 }

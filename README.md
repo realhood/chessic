@@ -38,7 +38,9 @@ and comes in brown, green or blue (Repertoire tab).
   one line plus one note per learner move. Paid packs can use the same format.
 - Game review: **Review** on any game in My games runs Stockfish 19 (lite, single-threaded WASM) on every position.
   It shows each side's accuracy and every inaccuracy (?!), mistake (?) and blunder (??). Click one to see the move played
-  (red arrow) and the engine's choice (green). The thresholds and accuracy formula follow Lichess.
+  (red arrow) and the engine's choice (green). Move labels use Lichess's thresholds, and accuracy is a port of Lichess's
+  formula (a volatility-weighted mean averaged with a harmonic mean, so one blunder costs what it should). Given Lichess's own
+  evaluations, it reproduced Lichess's accuracy exactly for 74 of 75 analysed games (the other was 1 point off).
 - Play: practice games against a human-like bot (Maia, rated 1100, 1300, 1500, 1700 or 1900) or Stockfish at four strengths
   (Easy uses Skill Level 0 at depth 2, Strongest full strength at depth 12). Maia picks the moves people of that rating
   actually play, sampled so it varies like a person; it runs in the browser through onnxruntime-web, about 0.1 s a move.

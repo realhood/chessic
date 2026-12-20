@@ -53,3 +53,36 @@ test('blunderCards keeps only my blunders and mistakes, answered with the best m
   assert.equal(black[0].fen, r!.moves[5].fen);
   assert.equal(blunderCards(r!.moves, 'w').length, 0);
 });
+
+test('Lichess per-move accuracy: exact formula, perfect when win chance holds', async () => {
+  const { moveAccuracy } = await import('./review.ts');
+  assert.equal(moveAccuracy(50, 50), 100);
+  assert.equal(moveAccuracy(40, 55), 100);
+  // 10 points of win chance lost: 103.1668 * e^(-0.4354) - 3.1669 + 1
+  assert.ok(Math.abs(moveAccuracy(50, 40) - 64.585) < 0.01, String(moveAccuracy(50, 40)));
+  assert.equal(moveAccuracy(100, 0), 0);
+});
+
+test('game accuracy: one blunder costs far more than a plain average would', async () => {
+  const { gameAccuracy } = await import('./review.ts');
+  assert.deepEqual(gameAccuracy([20, 20, 20, 20, 20]), { w: 100, b: 100 });
+  // White keeps the balance for 20 moves, then hangs a queen (+0.2 -> -9)
+  const cps = [...Array(41).fill(20), -900, -900];
+  const acc = gameAccuracy(cps);
+  assert.equal(acc.b, 100);
+  const plainMean = (20 * 100 + 9) / 21; // what the old plain average gave: about 95
+  assert.ok(acc.w < 80 && plainMean > 95, `got ${acc.w}`);
+});
+
+test('evaluations are capped at ±10 pawns, as on Lichess', async () => {
+  const { winPct } = await import('./review.ts');
+  assert.equal(winPct(5000), winPct(1000));
+  assert.equal(winPct(-10000), winPct(-1000));
+});
+
+test('moves next to a missing evaluation are left out, as on Lichess', async () => {
+  const { gameAccuracy } = await import('./review.ts');
+  assert.ok(gameAccuracy([20, 20, 900, 900, 900]).b < 100, "Black's 1...?? (White goes +0.2 to +9) counts");
+  // the same blunder next to a missing evaluation is left out
+  assert.deepEqual(gameAccuracy([20, 20, null, 900, 900]), { w: 100, b: 100 });
+});
