@@ -10,6 +10,10 @@
 </p>
 
 <p align="center">
+  <a href="https://chromewebstore.google.com/detail/chessic-chess-opening-tra/hhfchgljagchbachgeejffnaieoacdho"><img src="https://img.shields.io/badge/Install%20from%20the%20Chrome%20Web%20Store-2f8f4e?style=for-the-badge&logo=googlechrome&logoColor=white" height="40" alt="Install Chessic from the Chrome Web Store"></a>
+</p>
+
+<p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/realhood/chessic?color=2f8f4e" alt="License: GPL-3.0"></a>
   <a href="https://github.com/realhood/chessic/tags"><img src="https://img.shields.io/github/v/tag/realhood/chessic?label=version&color=2f8f4e" alt="Latest version"></a>
   <img src="https://img.shields.io/badge/Chrome-Manifest%20V3-2f8f4e" alt="Chrome Manifest V3">
@@ -19,6 +23,10 @@
 <p align="center">
   <img src="store/promo-marquee.png" alt="Chessic: the free chess opening trainer for Chrome, shown in Chrome's side panel">
 </p>
+
+## Install
+
+[Add Chessic to Chrome](https://chromewebstore.google.com/detail/chessic-chess-opening-tra/hhfchgljagchbachgeejffnaieoacdho), then open it with the toolbar icon or Alt+Shift+O.
 
 ## Features
 
@@ -63,7 +71,7 @@ npm run icons     # optional: redraw the PNG icons from public/icon.svg (needs G
 npm run puzzles   # optional: rebuild public/puzzles.json from the Lichess puzzle database (needs zstd; streams ~311 MB)
 ```
 
-Load it: `chrome://extensions`, turn on Developer mode, click **Load unpacked**, and pick `dist/`.
+To run your own build: open `chrome://extensions`, turn on Developer mode, click **Load unpacked**, and pick `dist/`.
 Open it with the toolbar icon or Alt+Shift+O.
 `npm run dev` serves `/sidepanel.html` for quick UI work (it uses localStorage instead of chrome.storage).
 
