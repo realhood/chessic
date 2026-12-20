@@ -83,3 +83,21 @@ p {{ font-size: 22px; line-height: 1.4; color: #d9eadf; }}
 <div class="panel b"><img src="{(store / 'raw' / '3-review.png').as_uri()}"></div>
 </body></html>"""
 render(marquee, store / 'promo-marquee.png', 1400, 560)
+
+# GitHub social preview (Settings > General > Social preview): 1280x640, shown when the repository link is shared.
+social = f"""<html><head><style>{STYLE}
+.text {{ position: absolute; left: 80px; top: 0; bottom: 0; width: 640px; display: flex; flex-direction: column; justify-content: center; gap: 22px; }}
+.brand {{ display: flex; align-items: center; gap: 20px; }}
+.brand img {{ width: 96px; height: 96px; filter: drop-shadow(0 10px 18px rgb(0 0 0 / .35)); }}
+.brand b {{ font-size: 68px; font-weight: 800; letter-spacing: -0.02em; }}
+h1 {{ font-size: 40px; line-height: 1.12; font-weight: 700; }}
+p {{ font-size: 23px; line-height: 1.4; color: #d9eadf; }}
+.panel {{ position: absolute; right: 80px; top: 50px; width: 340px; height: 640px; border-radius: 16px; overflow: hidden;
+  box-shadow: 0 26px 60px rgb(0 0 0 / .45), 0 0 0 1px rgb(255 255 255 / .08); background: #161512; }}
+.panel > img {{ width: 100%; display: block; }}
+</style></head><body>
+<div class="text"><div class="brand"><img src="{icon}"><b>Chessic</b></div>
+<h1>Free, open-source chess<br>opening trainer for Chrome</h1><p>Drills, lessons, puzzles, a human-like bot<br>and Stockfish review, all on your device.</p></div>
+<div class="panel"><img src="{(store / 'raw' / '3-review.png').as_uri()}"></div>
+</body></html>"""
+render(social, store / 'social-preview.png', 1280, 640)

@@ -80,3 +80,4 @@ disclosures. Privacy policy URL: link to PRIVACY.md in the public GitHub reposit
 - `store/promo-marquee.png`: 1400×560 marquee promo tile (optional; used if the item is featured).
 - `store/store-icon128.png`: store icon, 96×96 artwork with transparent padding, as Google recommends.
 - `store/icon512.png`: large icon for the website, GitHub and social posts.
+- `store/social-preview.png`: 1280×640 GitHub social preview (Settings > General > Social preview).

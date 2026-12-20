@@ -1,7 +1,56 @@
-# Chessic
+<p align="center">
+  <img src="store/icon512.png" width="112" alt="Chessic logo: a white knight on a green tile">
+</p>
 
-Free, open-source chess opening trainer for Chrome (Manifest V3): drill your opening repertoire with spaced repetition (FSRS, via the MIT-licensed ts-fsrs).
-Runs entirely on your device, with no server and no account.
+<h1 align="center">Chessic</h1>
+
+<p align="center">
+  <b>Free, open-source chess opening trainer for Chrome.</b><br>
+  Drills, lessons, puzzles, a human-like bot and Stockfish review, all on your device.
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/realhood/chessic?color=2f8f4e" alt="License: GPL-3.0"></a>
+  <a href="https://github.com/realhood/chessic/tags"><img src="https://img.shields.io/github/v/tag/realhood/chessic?label=version&color=2f8f4e" alt="Latest version"></a>
+  <img src="https://img.shields.io/badge/Chrome-Manifest%20V3-2f8f4e" alt="Chrome Manifest V3">
+  <img src="https://img.shields.io/badge/no%20account%2C%20no%20ads-free%20forever-2f8f4e" alt="No account, no ads, free forever">
+</p>
+
+<p align="center">
+  <img src="store/promo-marquee.png" alt="Chessic: the free chess opening trainer for Chrome, shown in Chrome's side panel">
+</p>
+
+## Features
+
+- **Repertoire drills** with spaced repetition (FSRS): every position where it's your move comes back just before you'd forget it.
+- **30 lessons**: 10 openings for White, 12 for Black and 8 famous traps, with an explanation after every move.
+- **Puzzles by opening**: 5,600+ real-game puzzles from the Lichess database across 136 openings, with an adaptive rating.
+- **Practice games** against Maia, a bot that plays like a 1100–1900 human, or Stockfish, with an optional blunder guard,
+  live score and move marks. Friend mode lets two players take turns on one board.
+- **Game review** of your finished Lichess and Chess.com games: evaluation graph, the site's own accuracy plus Chessic's,
+  every mistake with the better move, and arrow-key navigation. Your blunders become drills.
+- **Private by design**: no account, no server, no ads. It never reads or changes the websites you visit.
+
+## Screenshots
+
+<table>
+  <tr>
+    <td><img src="store/screenshot-1.png" alt="Drill: a correction arrow shows the repertoire move Nf3"></td>
+    <td><img src="store/screenshot-2.png" alt="Practice game against Maia with live score and a blunder marked"></td>
+  </tr>
+  <tr>
+    <td><img src="store/screenshot-3.png" alt="Game review with evaluation graph and Chess.com accuracy"></td>
+    <td><img src="store/screenshot-4.png" alt="Puzzle from the Sicilian Defense"></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="store/screenshot-5.png" width="50%" alt="Recent games checked against your repertoire"></td>
+  </tr>
+</table>
+
+## About
+
+Chrome extension (Manifest V3) built with Vite and TypeScript. Repertoire drills use spaced repetition (FSRS, via the
+MIT-licensed ts-fsrs). Runs entirely on your device, with no server and no account.
 
 ## Develop
 
