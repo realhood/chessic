@@ -38,7 +38,8 @@ and comes in brown, green or blue (Repertoire tab).
   with a short explanation after each one. Finish one and add its line to your repertoire. Lessons live in `src/lessons.ts`,
   one line plus one note per learner move. Paid packs can use the same format.
 - Game review: **Review** on any game in My games runs Stockfish 19 (lite, single-threaded WASM) on every position.
-  It shows each side's accuracy and every inaccuracy (?!), mistake (?) and blunder (??). An evaluation graph shows the whole game; click it or use the arrow keys to jump to any move. Click a marked move to see the move played
+  It shows each side's accuracy and every inaccuracy (?!), mistake (?) and blunder (??). An evaluation graph shows the whole game; click it to jump to any move. Keyboard, as on Chess.com and Lichess:
+  ← → step through moves, ↑ or Home for the first move, ↓ or End for the last. Click a marked move to see the move played
   (red arrow) and the engine's choice (green). Move labels use Lichess's thresholds, and accuracy is a port of Lichess's
   formula (a volatility-weighted mean averaged with a harmonic mean, so one blunder costs what it should). Given Lichess's own
   evaluations, it reproduced Lichess's accuracy exactly for 74 of 75 analysed games (the other was 1 point off).

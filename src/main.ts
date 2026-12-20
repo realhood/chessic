@@ -119,6 +119,14 @@ for (const s of document.querySelectorAll<HTMLButtonElement>('.swatch')) {
 }
 setBoard(state.board);
 
+// Review shortcuts work anywhere in the panel, except while typing in a field or using a modifier.
+document.addEventListener('keydown', (e) => {
+  if (!reviewNav || e.altKey || e.ctrlKey || e.metaKey) return;
+  const t = e.target as HTMLElement;
+  if (t.closest('input, textarea, select, [contenteditable]')) return;
+  if (reviewNav(e.key)) e.preventDefault(); // stop the arrows from scrolling the panel
+});
+
 // ---- Board helpers ----
 
 // Each mode bumps the session, so timers and analysis left over from another mode do nothing.
@@ -128,9 +136,11 @@ let engine: ReturnType<typeof createEngine> | undefined; // full strength: revie
 let bot: ReturnType<typeof createEngine> | undefined;
 let botLevel: Level | undefined;
 let reviewing = false;
+let reviewNav: ((key: string) => boolean) | undefined; // keyboard handler of the review on screen
 function enter(next: typeof mode) {
   session++;
   mode = next;
+  reviewNav = undefined;
   if (reviewing) {
     engine?.stop(); // abandon a running analysis
     engine = undefined;
@@ -471,7 +481,9 @@ async function runReview(game: Game, color: Color, opponent: string, meLabel = '
   const list = el('ul', { className: 'moves' });
   const buttons = new Map<number, HTMLButtonElement>();
   // Shows the position before a marked move with both arrows, or the position after any other move.
+  let current = -1;
   const showPly = (ply: number) => {
+    current = ply;
     const m = review.moves[ply];
     graph.select(ply);
     for (const [p, b] of buttons) b.setAttribute('aria-pressed', String(p === ply));
@@ -492,7 +504,22 @@ async function runReview(game: Game, color: Color, opponent: string, meLabel = '
     }
   };
   const graph = evalGraph(review.whiteCp, review.moves, showPly);
-  panel.append(graph);
+  const last = review.moves.length - 1;
+  // Same keys as Chess.com and Lichess: arrows step through moves, up/Home and down/End jump to the ends.
+  const keys: Record<string, () => number> = {
+    ArrowRight: () => Math.min(last, current + 1),
+    ArrowLeft: () => Math.max(0, current - 1),
+    ArrowUp: () => 0,
+    Home: () => 0,
+    ArrowDown: () => last,
+    End: () => last,
+  };
+  reviewNav = (key) => {
+    if (!keys[key] || last < 0) return false;
+    showPly(keys[key]());
+    return true;
+  };
+  panel.append(graph, el('p', { className: 'hint', textContent: '← → step through moves · ↑ ↓ first and last move' }));
   const marked = review.moves.filter((m) => m.judgement);
   if (!marked.length) return void panel.append(el('span', { className: 'hint', textContent: 'No inaccuracies or worse. Clean game!' }));
   for (const m of marked) {
@@ -530,21 +557,13 @@ function evalGraph(whiteCp: number[], moves: MoveReview[], onPick: (ply: number)
   }
   const cursor = el('span', { className: 'cursor', hidden: true });
   box.append(cursor);
-  let sel = -1;
   const pick = (ply: number) => n && onPick(Math.max(0, Math.min(n - 1, ply)));
   box.onclick = (e) => {
     const r = box.getBoundingClientRect();
     pick(Math.round(((e.clientX - r.left) / r.width) * n) - 1);
   };
-  box.onkeydown = (e) => {
-    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-      e.preventDefault();
-      pick(sel + (e.key === 'ArrowRight' ? 1 : -1));
-    }
-  };
   return Object.assign(box, {
     select(ply: number) {
-      sel = ply;
       cursor.hidden = false;
       cursor.style.left = `${x(ply + 1)}%`;
       box.ariaValueNow = String(ply + 1);

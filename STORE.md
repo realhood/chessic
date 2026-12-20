@@ -31,6 +31,7 @@ CHECK YOUR REAL GAMES
 • See exactly where each game left your preparation; your own mistakes go back into review.
 • Review any finished game with Stockfish: an evaluation graph, the same accuracy Chess.com or Lichess shows for
   that game, and every inaccuracy, mistake and blunder with the better move.
+• Step through any game with the arrow keys, just like on Chess.com and Lichess.
 
 PLAY AND PRACTISE
 • Play a human-like bot (Maia, rated 1100 to 1900) or Stockfish at four strengths.
@@ -76,4 +77,6 @@ disclosures. Privacy policy URL: link to PRIVACY.md in the public GitHub reposit
 
 - `store/screenshot-1.png` … `screenshot-5.png`: 1280×800 screenshots.
 - `store/promo-small.png`: 440×280 small promo tile.
-- `public/icon128.png`: store icon.
+- `store/promo-marquee.png`: 1400×560 marquee promo tile (optional; used if the item is featured).
+- `store/store-icon128.png`: store icon, 96×96 artwork with transparent padding, as Google recommends.
+- `store/icon512.png`: large icon for the website, GitHub and social posts.
