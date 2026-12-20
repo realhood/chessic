@@ -10,8 +10,8 @@ icon = (root / 'public' / 'icon128.png').as_uri()
 shots = [
     ('1-drill.png', 'Remember your openings', 'Drill every position in your repertoire. Spaced repetition brings each one back just before you would forget it.'),
     ('2-play.png', 'Play a bot that plays like a human', 'Maia plays like a real 1100 to 1900 player. See the score and every mistake as it happens, with an optional blunder guard.'),
-    ('3-review.png', 'Review your games with Stockfish', 'Accuracy for both sides and every inaccuracy, mistake and blunder, with the better move shown on the board.'),
-    ('4-puzzle.png', 'Puzzles from your openings', '5,600+ real-game puzzles across 136 openings. Your rating adapts, so each puzzle matches your level.'),
+    ('3-review.png', 'Review your games with Stockfish', 'See the game on a graph, the same accuracy Chess.com or Lichess shows, and every mistake with the better move.'),
+    ('4-puzzle.png', 'Puzzles from your openings', '5,600+ real-game puzzles across 136 openings, plus 30 lessons and 8 famous traps to learn.'),
     ('5-games.png', 'See where your games left your prep', 'Load your finished Lichess and Chess.com games. Your opening mistakes go straight back into review.'),
 ]
 
@@ -36,7 +36,7 @@ for i, (img, title, sub) in enumerate(shots, 1):
 .brand img {{ width: 48px; height: 48px; }}
 h1 {{ font-size: 56px; line-height: 1.05; font-weight: 800; letter-spacing: -0.02em; }}
 p {{ font-size: 24px; line-height: 1.45; color: #d9eadf; }}
-.panel {{ position: absolute; right: 110px; top: 40px; width: 386px; height: 720px; border-radius: 18px; overflow: hidden;
+.panel {{ position: absolute; right: 110px; top: 20px; width: 386px; height: 760px; border-radius: 18px; overflow: hidden;
   box-shadow: 0 30px 70px rgb(0 0 0 / .45), 0 0 0 1px rgb(255 255 255 / .08); background: #161512; }}
 .panel {{ position: absolute; }}
 .panel > img {{ width: 100%; display: block; }}

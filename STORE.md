@@ -29,8 +29,8 @@ LEARN OPENINGS
 CHECK YOUR REAL GAMES
 • Enter your Lichess or Chess.com username to load your finished games.
 • See exactly where each game left your preparation; your own mistakes go back into review.
-• Review any finished game with Stockfish: an evaluation graph, Lichess-style accuracy for both sides, and every
-  inaccuracy, mistake and blunder.
+• Review any finished game with Stockfish: an evaluation graph, the same accuracy Chess.com or Lichess shows for
+  that game, and every inaccuracy, mistake and blunder with the better move.
 
 PLAY AND PRACTISE
 • Play a human-like bot (Maia, rated 1100 to 1900) or Stockfish at four strengths.

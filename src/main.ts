@@ -459,12 +459,15 @@ async function runReview(game: Game, color: Color, opponent: string, meLabel = '
   const review = r;
   const added = addFixes(blunderCards(review.moves, color));
   say(`Review done.${added ? ` ${added} of your mistakes added to Train as drills.` : ''} Click the graph or a marked move to see it on the board.`, 'good');
-  panel.append(
-    el('div', { className: 'accuracy' },
-      el('div', { className: 'stat' }, el('strong', { textContent: `${review.accuracy[color]}%` }), el('span', { textContent: meLabel })),
-      el('div', { className: 'stat' }, el('strong', { textContent: `${review.accuracy[other]}%` }), el('span', { textContent: `${opponent}` })),
-    ),
-  );
+  // The site's own accuracy leads when the site has one (it is the number the player sees there); Chessic's follows.
+  const site = game.siteAccuracy;
+  const pct = (v: number) => `${Number.isInteger(v) ? v : v.toFixed(1)}%`;
+  const stat = (c: Color, label: string) =>
+    el('div', { className: 'stat' },
+      el('strong', { textContent: pct(site ? site[c] : review.accuracy[c]) }),
+      el('span', { textContent: label }),
+      el('small', { className: 'sub', textContent: site ? `${site.site} · Chessic ${review.accuracy[c]}%` : 'Chessic, Lichess method' }));
+  panel.append(el('div', { className: 'accuracy' }, stat(color, meLabel), stat(other, opponent)));
   const list = el('ul', { className: 'moves' });
   const buttons = new Map<number, HTMLButtonElement>();
   // Shows the position before a marked move with both arrows, or the position after any other move.
