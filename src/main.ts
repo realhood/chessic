@@ -17,9 +17,10 @@ import { blunderCards, givesAway, judge, moveLoss, reviewGame, winPct, type Eval
 import { createEngine, type Line } from './engine.ts';
 import { createCursor } from './cursor.ts';
 import {
-  badges, comboBonus, dailyPuzzles, dailyRatings, dailyResult, dayStreak, describe, localDay, MISS_MS, newRating, parsePuzzles, pickPuzzle,
+  badges, comboBonus, dailyPuzzles, dailyRatings, dailyResult, dayStreak, describe, localDay, MISS_MS, parsePuzzles, pickPuzzle,
   runRating, STORM_MS, themes, today, type Daily, type Puzzle, type PuzzleFile, type RunMode,
 } from './puzzles.ts';
+import { newPlayer, PROVISIONAL, ratePuzzle } from './glicko.ts';
 import { famous, type Famous } from './famous.ts';
 import { choose, type MaiaLevel } from './maia.ts';
 import { maiaPolicy } from './maia-client.ts';
@@ -35,7 +36,8 @@ type Level = 'easy' | 'medium' | 'hard' | 'max' | `maia${MaiaLevel}`;
 type State = {
   color: Color; lines: Record<Color, string>; cards: Card[]; // color: the side shown in My lines
   lichess: string; chesscom: string; site: 'lichess' | 'chesscom'; seen: string[]; band: number; // band: rating range for popular openings
-  puzzleRating: number; puzzlesSeen: string[]; puzzleFamily: string; lessonsDone: string[]; board: Board;
+  puzzleRating: number; puzzleRd: number; puzzleVol: number; // Glicko-2: the rating, how unsure it is, how steady
+  puzzlesSeen: string[]; puzzleFamily: string; lessonsDone: string[]; board: Board;
   puzzles: { solved: number; best: Record<RunMode, number>; days: number; famous: string[]; misses: string[]; daily: Daily };
   engineOn: boolean; // live engine while looking through a game
   endings: Card[]; // one per endgame tried, id `|<ending id>`
@@ -65,7 +67,9 @@ async function load(): Promise<State> {
   const saved = store ? (await store.get('state')).state : JSON.parse(localStorage.getItem('state') ?? 'null');
   const s: State = {
     color: 'w', lines: { w: '', b: '' }, cards: [], lichess: '', chesscom: '', site: saved?.chesscom && !saved.lichess ? 'chesscom' : 'lichess', seen: [], band: 2,
-    puzzleRating: 1500, puzzlesSeen: [], puzzleFamily: '', lessonsDone: [], board: 'brown',
+    // a rating from before Glicko-2 is a good start, but not a sure one
+    puzzleRating: newPlayer.rating, puzzleRd: (saved?.puzzleRating ?? 1500) === 1500 ? newPlayer.rd : 150, puzzleVol: newPlayer.vol,
+    puzzlesSeen: [], puzzleFamily: '', lessonsDone: [], board: 'brown',
     fixes: [], endings: [], engineOn: true, goodMoments: 0, ratingAnswered: false, ...saved,
     play: { opponent: 'bot', color: 'w', level: 'maia1300', guard: true, live: true, timing: 'now', ...saved?.play },
     puzzles: {
@@ -145,8 +149,10 @@ for (const t of tabs) {
     if (tab === 'train' && !active) show();
   };
 }
-for (const b of document.querySelectorAll<HTMLButtonElement>('[data-go]')) b.onclick = () => openTab(b.dataset.go!);
+for (const b of document.querySelectorAll<HTMLButtonElement>('[data-go]')) b.onclick = () => tabs.find((t) => t.dataset.tab === b.dataset.go)!.click();
 
+// As on Lichess, a "?" marks a rating that is still finding its level.
+const ratingText = () => `${Math.trunc(state.puzzleRating)}${state.puzzleRd >= PROVISIONAL ? '?' : ''}`;
 function refreshStats() {
   const now = Date.now();
   const due = allCards().filter((c) => c.due <= now).length;
@@ -159,8 +165,10 @@ function refreshStats() {
   const pill = $('due-pill');
   pill.textContent = `${dueAll} due`;
   pill.classList.toggle('hot', dueAll > 0);
-  $('rating-pill').textContent = `Puzzles ${state.puzzleRating}`;
-  $('puzzle-rating').textContent = String(state.puzzleRating);
+  pill.title = dueAll ? `${dueAll} position${dueAll === 1 ? ' is' : 's are'} ready to review. Click to go to Train.` : 'Nothing to review now. Click to go to Train.';
+  $('rating-pill').textContent = `Puzzles ${ratingText()}`;
+  $('puzzle-rating').textContent = ratingText();
+  $('puzzle-unsure').hidden = state.puzzleRd < PROVISIONAL;
   if (tab === 'puzzles') renderPuzzles();
   const drilling = active && mode === 'drill';
   $('train-start').hidden = drilling || !due;
@@ -1040,20 +1048,28 @@ const puzzleStory = (p: Puzzle, chosen?: string) => {
 const hintButton = (show: () => unknown, used = () => {}) => button('Hint', () => (used(), show()));
 
 function runRated(topic: string) {
-  const p = pickPuzzle(topicPuzzles(topic), state.puzzleRating + Number(levelPick.value), new Set(state.puzzlesSeen));
+  // around your level, not exactly on it: up to 200 points easier or harder, mostly close
+  const spread = (Math.random() + Math.random() - 1) * 200;
+  const p = pickPuzzle(topicPuzzles(topic), state.puzzleRating + Number(levelPick.value) + spread, new Set(state.puzzlesSeen));
   if (!p) return;
+  const theme = topic.startsWith('t:') ? topic.slice(2) : '';
+  const repeat = state.puzzlesSeen.includes(p.id); // only once every puzzle of the topic is used up
   enter('puzzle', `Puzzles · ${topic ? (topic.startsWith('t:') ? themes[topic.slice(2)][0] : familyName(topic)) : 'Everything'}`);
   let hinted = false;
   say(`${toPlay(p.fen)}. Rated ${p.rating}.`);
   const show = solve(p.fen, p.moves, {
     onMove: () => say('Good move. Keep going.', 'good'),
     onEnd: (won, best) => {
-      const old = state.puzzleRating;
-      if (!won || !hinted) state.puzzleRating = newRating(old, p.rating, won);
+      const old = Math.trunc(state.puzzleRating);
+      const why = repeat ? 'you have seen this one before' : won && hinted ? 'unchanged after a hint' : '';
+      if (!why) {
+        const next = ratePuzzle({ rating: state.puzzleRating, rd: state.puzzleRd, vol: state.puzzleVol }, p.rating, won, theme);
+        [state.puzzleRating, state.puzzleRd, state.puzzleVol] = [next.rating, next.rd, next.vol];
+      }
       const before = record(p, won);
       save();
-      const delta = state.puzzleRating - old;
-      say(`${won ? 'Solved!' : `Not quite: the move was ${best}.`} Rating ${state.puzzleRating} (${won && hinted ? 'unchanged after a hint' : `${delta >= 0 ? '+' : ''}${delta}`}).`, won ? 'good' : 'bad');
+      const delta = Math.trunc(state.puzzleRating) - old;
+      say(`${won ? 'Solved!' : `Not quite: the move was ${best}.`} Your rating: ${ratingText()} (${why || `${delta >= 0 ? '+' : ''}${delta}`}).`, won ? 'good' : 'bad');
       panel.replaceChildren(...newBadges(before), button('Next puzzle', () => runRated(topic), 'btn primary'), ...puzzleStory(p, topic.replace('t:', '')));
     },
   });

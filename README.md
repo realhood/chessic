@@ -40,6 +40,8 @@
   Follow the arrows once, then play the line from memory.
 - **3,177 openings and variations** to search by name or moves, learn from either side, add to your lines or play out against
   the bot. The opening's name shows on the board as you play.
+- **Popular openings by rating**: pick your rating range and see what players there really choose, counted from 461,702 Lichess
+  games, with why each opening is good, what to watch out for, and the variations you will meet most.
 - **Practise against every variation**: the opponent picks a different named line each time, so you learn to answer what comes
   instead of reciting one line. Each guided opening also explains the plan, not only the moves.
 - **31 key endgames** in three levels, from basic mates to Lucena, Philidor and Vancura. You play them out against Stockfish; a
@@ -49,6 +51,7 @@
   12 famous games with their stories, and your own misses. Day streaks, records and badges, all kept on your device.
 - **Practice games** against Maia, a bot that plays like a 1100–1900 human, or Stockfish, with an optional blunder guard,
   live score and move marks. Friend mode lets two players take turns on one board.
+- **Analyze any finished game**: paste a Lichess or Chess.com link, or a PGN. Your game, a friend's or a champion's.
 - **Game review** of your finished Lichess and Chess.com games: evaluation graph, the site's own accuracy plus Chessic's,
   every mistake with the better move. Try your own moves on the board, with the engine's three best lines and a score bar live.
   Step with buttons or arrow keys. Your blunders become drills.
@@ -152,8 +155,10 @@ and comes in brown, green or blue (My lines tab).
   "Show marks: one move later" holds each verdict and score until the next move is played (works against the bot too).
 - Fix my blunders: positions where the guard stopped you, and your blunders and mistakes found by any engine review,
   become drills in Train (answer: the engine's best move), scheduled with FSRS like repertoire cards.
-- Puzzles: pick a tactic or an opening. Your puzzle rating moves up or down after each one (Elo against the puzzle's rating),
-  and the next puzzle is an unseen one near your rating. A hint leaves the rating as it is when you solve it.
+- Puzzles: pick a tactic or an opening. Your puzzle rating uses Glicko-2 with the settings Lichess uses
+  for puzzles (`src/glicko.ts`, tested against the values in Lichess's own tests): it starts at 1500 and moves fast, then settles, and shows a "?"
+  until it is sure enough. A tactic picked in advance hints at the answer, so it counts less, with Lichess's weights. The next puzzle is
+  an unseen one within about 200 points of your rating. A hint, or a puzzle seen before, leaves the rating as it is.
 - Puzzle challenges never change the rating. The Daily five are chosen from the date alone, so everyone gets the same ones
   without a server. Storm uses Lichess's rules: combos of 5, 12, 20 and 30 moves win time, a miss costs 10 seconds. The famous
   games in `src/famous.ts` are checked for legality by a test, and their solutions were checked with Stockfish.

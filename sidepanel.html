@@ -9,8 +9,8 @@
   <header class="bar">
     <div class="brand"><img src="./icon48.png" width="26" height="26" alt="" />Chessic</div>
     <div class="pills">
-      <span id="due-pill" class="pill" title="Positions due for review"></span>
-      <span id="rating-pill" class="pill" title="Your puzzle rating"></span>
+      <button id="due-pill" class="pill" data-go="train"></button>
+      <button id="rating-pill" class="pill" data-go="puzzles" title="Your puzzle rating. Click to go to Puzzles."></button>
     </div>
   </header>
   <nav class="tabs" role="tablist" aria-label="Sections">
@@ -162,11 +162,15 @@
           <div class="stat"><strong id="puzzle-solved">0</strong><span>Solved</span></div>
           <div class="stat"><strong id="puzzle-days">0</strong><span>Day streak</span></div>
         </div>
+        <p class="hint" id="puzzle-unsure">The “?” means your rating is still finding its level. It moves fast at first, then settles as you solve more.</p>
+        <details class="family"><summary>How the rating works</summary>
+          <p class="hint">The same method as Lichess puzzles (Glicko-2), with puzzles rated by Lichess players. A harder puzzle wins you more, an easier one costs you more. A chosen tactic is a hint in itself, so it counts less; “Everything” counts in full. A puzzle solved with a hint leaves the rating as it is. Chess.com uses another scale, so the numbers there differ.</p>
+        </details>
         <label class="field">What to practise <select id="puzzle-topic"><option>Loading…</option></select></label>
         <div class="seg" role="radiogroup" aria-label="Difficulty">
-          <label><input type="radio" name="puzzle-level" value="-250" />Easier</label>
+          <label><input type="radio" name="puzzle-level" value="-300" />Easier</label>
           <label><input type="radio" name="puzzle-level" value="0" checked />My level</label>
-          <label><input type="radio" name="puzzle-level" value="250" />Harder</label>
+          <label><input type="radio" name="puzzle-level" value="300" />Harder</label>
         </div>
         <button class="btn primary big-btn" id="puzzle-start">Start puzzles</button>
       </div>

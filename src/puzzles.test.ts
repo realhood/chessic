@@ -3,14 +3,9 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { Chess } from 'chess.js';
 import { famous } from './famous.ts';
-import { badges, comboBonus, createSelector, dailyPuzzles, dailyResult, dayStreak, describe, newRating, parsePuzzles, pickPuzzle, today, type Daily, type Puzzle } from './puzzles.ts';
+import { badges, comboBonus, createSelector, dailyPuzzles, dailyResult, dayStreak, describe, parsePuzzles, pickPuzzle, today, type Daily, type Puzzle } from './puzzles.ts';
 
 const puzzle = (id: string, rating: number): Puzzle => ({ id, rating, fen: '', moves: [], themes: [], opening: '', plays: 0 });
-
-test('rating moves up on a win and down on a loss, more for surprises', () => {
-  assert.ok(newRating(1500, 1500, true) === 1516 && newRating(1500, 1500, false) === 1484);
-  assert.ok(newRating(1500, 1900, true) - 1500 > newRating(1500, 1100, true) - 1500);
-});
 
 test('pickPuzzle takes one of the nearest unseen puzzles, and starts over once all are seen', () => {
   const all = Array.from({ length: 40 }, (_, i) => puzzle(`p${i}`, 1000 + 10 * i));

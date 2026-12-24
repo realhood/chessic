@@ -27,6 +27,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .brand img { width: 26px; height: 26px; }
 .pills { display: flex; gap: 6px; }
 .pill { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); white-space: nowrap; }
+button.pill { cursor: pointer; transition: border-color 0.15s, filter 0.15s; }
+button.pill:hover { border-color: var(--muted); }
+button.pill.hot:hover { filter: brightness(1.08); }
 .pill.hot { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
 .tabs { position: sticky; top: 0; z-index: 30; display: grid; grid-template-columns: repeat(6, 1fr); background: var(--surface); border-bottom: 1px solid var(--line); }
 .tabs button { display: grid; justify-items: center; gap: 2px; padding: 7px 0 6px; border: 0; background: none; color: var(--muted); font-weight: 600; font-size: 11px; cursor: pointer; border-bottom: 2px solid transparent; transition: color 0.15s, border-color 0.15s; }

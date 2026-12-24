@@ -60,11 +60,6 @@ export function describe(p: Puzzle, chosen = ''): { title: string; about: string
   };
 }
 
-export function newRating(rating: number, puzzleRating: number, won: boolean, k = 32) {
-  const expected = 1 / (1 + 10 ** ((puzzleRating - rating) / 400));
-  return Math.round(rating + k * ((won ? 1 : 0) - expected));
-}
-
 // An unseen puzzle close to the wanted rating, one of the nearest few so runs differ; starts over once all are seen.
 export function pickPuzzle(all: Puzzle[], rating: number, seen: Set<string>, random = Math.random): Puzzle | undefined {
   const fresh = all.filter((p) => !seen.has(p.id));
