@@ -15,10 +15,9 @@ export function parseInfo(text: string): Line | undefined {
   return { depth: Number(m[1]), rank: Number(m[2] ?? 1), cp: mate === undefined ? n : mate > 0 ? 10000 : -10000, mate, pv: m[6].trim().split(' ') };
 }
 
-// Stockfish 19 lite, started on first use. `threaded` uses several CPU cores when the page is cross-origin isolated (the
-// manifest sets this): worth its memory for a full review, not for the short searches of a game.
-export function createEngine(threaded = false) {
-  const multi = threaded && globalThis.crossOriginIsolated === true;
+// Stockfish 19 lite, started on first use. One core only: for searches this short, several cores do many times the work (heat,
+// battery, 300 MB more memory) for the same answers.
+export function createEngine() {
   let worker: Worker | undefined;
   let pending: { onLine: (line: string) => void; reject: (e: Error) => void } | undefined;
   let idle: ReturnType<typeof setTimeout> | undefined;
@@ -37,7 +36,7 @@ export function createEngine(threaded = false) {
   // A WASM load failure inside the worker never reaches onerror, so wait for 'readyok' with a deadline.
   const start = () =>
     new Promise<void>((resolve, reject) => {
-      const w = (worker = new Worker(multi ? 'stockfish/stockfish-19-lite.js' : 'stockfish/stockfish-19-lite-single.js'));
+      const w = (worker = new Worker('stockfish/stockfish-19-lite-single.js'));
       const timer = setTimeout(() => stop(new Error('the chess engine did not start')), 20_000);
       w.onmessage = (e) => pending?.onLine(String(e.data));
       w.onerror = (e) => stop(new Error(e.message || 'engine failed to load'));
@@ -51,11 +50,6 @@ export function createEngine(threaded = false) {
         },
       };
       w.postMessage('uci');
-      if (multi) {
-        // leave one core for the browser
-        w.postMessage(`setoption name Threads value ${Math.max(1, Math.min(8, (navigator.hardwareConcurrency || 2) - 1))}`);
-        w.postMessage('setoption name Hash value 64');
-      }
       w.postMessage('isready');
     });
 
@@ -109,7 +103,6 @@ export function createEngine(threaded = false) {
     if (live) worker?.postMessage('stop');
   };
   return {
-    threads: multi,
     evaluate(fen: string, options: Search = {}): Promise<Eval> {
       pause();
       return enqueue(() => search(fen, options));
@@ -122,7 +115,7 @@ export function createEngine(threaded = false) {
         if (id !== wanted) return; // the reader has moved on
         live = true;
         try {
-          await search(fen, { depth: 24, movetime: 15_000, lines }, (l) => id === wanted && onLine(l));
+          await search(fen, { depth: 18, movetime: 2500, lines }, (l) => id === wanted && onLine(l));
         } finally {
           live = false;
         }

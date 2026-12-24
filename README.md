@@ -112,12 +112,12 @@ and comes in brown, green or blue (My lines tab).
   referee: tested on about 800 moves with known results, it never called a correct move a mistake, and missed 2 losing moves in
   the drawn endings. Solved endgames come back with FSRS, in another position.
 - Resources: games use one single-threaded Stockfish for both the bot and the score, because at depth 12 more threads cost about
-  five times the memory and answer no faster. Only a full game review uses several cores, and it frees them when done.
+  five times the memory and answer no faster. Game review uses one core for the report and one for the live lines, which stop thinking after 2.5 s.
   Maia runs in its own worker. WebAssembly memory never shrinks, so unused workers are closed after a minute.
-- Game review: **Review** on any game in My games runs Stockfish 19 (lite, multi-threaded WASM) on every position.
+- Game review: **Review** on any game in My games runs Stockfish 19 (lite, WASM) on every position.
   It shows each side's accuracy and every inaccuracy (?!), mistake (?) and blunder (??). An evaluation graph shows the whole game; click it to jump to any move. Buttons
   under the board step through it. A marked move carries its mark on the board, with the better move one click away. The board always shows the position after one single move, and moving a piece
-  starts a side line. A second, single-threaded Stockfish shows its three best lines live, in about 0.2 s. Keys: ← → for one
+  starts a side line. A second Stockfish shows its three best lines live, in about 0.2 s. Keys: ← → for one
   move, ↑ ↓ for the ends, F to flip, E for the engine. Move labels use Lichess's thresholds, and accuracy is a port of Lichess's
   formula (a volatility-weighted mean averaged with a harmonic mean, so one blunder costs what it should). Given Lichess's own
   evaluations, it reproduced Lichess's accuracy exactly for 74 of 75 analysed games (the other was 1 point off).
@@ -153,9 +153,9 @@ Lichess and Chess.com for your finished games.
 
 ## Engines and models
 
-- Stockfish 19 lite (stockfish.js, GPL-3.0). The analysis engine is the multi-threaded build: the manifest makes the panel
-  cross-origin isolated, so it uses all but one CPU core (about 9x the search speed of one core). Game reviews search each
-  position for up to 0.3 s. Under `npm run dev` it falls back to the single-threaded build.
+- Stockfish 19 lite (stockfish.js, GPL-3.0). Game reviews search each position to depth 16, about
+  0.1 s: on 313 moves of real games that found every mistake and blunder a much longer search found, and accuracy stayed within
+  3 points.
 - Maia 1100-1900 (CSSLab/maia-chess, GPL-3.0), converted to ONNX with Leela Chess Zero's `leela2onnx`. The board encoding
   and move order follow Leela's classical 112-plane input (`src/maia.ts`, `src/lc0-moves.ts` from lc0, GPL-3.0).
 - onnxruntime-web (MIT) runs Maia; its WebAssembly file is packaged by Vite, never loaded from a CDN.

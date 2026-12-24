@@ -186,7 +186,7 @@ document.addEventListener('keydown', (e) => {
 let session = 0;
 let mode: 'drill' | 'ending' | 'lesson' | 'review' | 'puzzle' | 'play' = 'drill';
 const engine = createEngine(); // games: the bot, the score and the blunder guard
-const analyst = createEngine(true); // full game review, on several cores
+const analyst = createEngine(); // the review's report, so it never holds up the live engine
 let reviewing = false;
 
 // Ends whatever is on the board.
@@ -1029,10 +1029,10 @@ async function runReview(game: Game, color: Color, opponent: string, meLabel = '
   try {
     review = await reviewGame(
       game.sans,
-      // up to 0.3 s per position: with all cores that searches about 9x more than the single-threaded build
-      (f) => analyst.evaluate(f, { depth: 22, movetime: 300 }),
+      // Depth 16 finds the same mistakes as searches many times longer; the time limit is for slow computers.
+      (f) => analyst.evaluate(f, { depth: 16, movetime: 300 }),
       (done, total) => {
-        if (mine === session) report.textContent = `Preparing the report: ${Math.round((done / total) * 100)}%${analyst.threads ? '' : ' (single core)'}`;
+        if (mine === session) report.textContent = `Preparing the report: ${Math.round((done / total) * 100)}%`;
       },
     );
   } catch (e) {
@@ -1040,7 +1040,7 @@ async function runReview(game: Game, color: Color, opponent: string, meLabel = '
   } finally {
     if (mine === session) {
       reviewing = false;
-      analyst.stop(); // it holds about 500 MB on several cores, so give it back at once
+      analyst.stop(); // give its memory back at once
     }
   }
   if (mine !== session) return;
