@@ -175,7 +175,7 @@ ${board}
 </main>
 
 <footer>
-  <p>Made by <a href="https://aleyas.in">Reza Aleyasin</a>. Open source on <a href="${github}">GitHub</a>. <a href="${github}/blob/main/PRIVACY.md">Privacy</a>. <a href="index.md">This page as text</a>.</p>
+  <p>Made by <a href="https://aleyas.in">Reza Aleyasin</a>. See <a href="https://aleyas.in/extensions/">my other extensions</a>. Open source on <a href="${github}">GitHub</a>. <a href="${github}/blob/main/PRIVACY.md">Privacy</a>. <a href="index.md">This page as text</a>.</p>
   <p>Not affiliated with or endorsed by Lichess, Chess.com, Chessbook, Chessable or Google. Puzzles: Lichess database (CC0). Pieces by Colin M.L. Burnett.</p>
 </footer>
 <script type="application/json" id="games">${json(demo)}</script>
