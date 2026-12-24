@@ -48,6 +48,7 @@ ANALYZE ANY FINISHED GAME
 PLAY AND PRACTISE
 • Play a human-like bot (Maia, rated 1100 to 1900) or Stockfish at four strengths.
 • Optional blunder guard stops every new blunder and asks you to look again.
+• Go back in a practice game: take a move back, or try another one from any earlier position.
 • Live score and move marks, shown right away or one move later.
 • Friend mode: two players take turns on one board.
 • Every blunder becomes a drill, so you practise the position until you get it right.

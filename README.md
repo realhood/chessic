@@ -150,8 +150,11 @@ and comes in brown, green or blue (My lines tab).
   new blunder is stopped; play the same move again to insist.
   With live score on (default), a score bar shows the evaluation after every move, the move list marks ?!, ? and ??
   the moment a move is played (yours and the bot's), and the game ends with a count of each side's blunders and mistakes.
+- Going back in a practice game: the buttons under the board and the arrow keys step through the moves so far. Play a different move
+  from any earlier position and the game goes on from there. **Take back** undoes your last move and the reply, also after the game has ended. Moves
+  taken back don't count in the final tally, but their blunders stay in Train as drills.
 - Friend mode (Play tab, Opponent: a friend): two players take turns on the panel's board. No guard; every move is
-  scored for both sides, both players' mistakes become drills, and Flip board / End game buttons replace Resign.
+  scored for both sides, both players' mistakes become drills, and an End game button replaces Resign.
   "Show marks: one move later" holds each verdict and score until the next move is played (works against the bot too).
 - Fix my blunders: positions where the guard stopped you, and your blunders and mistakes found by any engine review,
   become drills in Train (answer: the engine's best move), scheduled with FSRS like repertoire cards.

@@ -76,7 +76,7 @@ main { padding: 12px; display: grid; gap: 12px; max-width: 720px; margin-inline:
 .promo-btn:hover, .promo-btn:focus-visible { background: #fff3d6; outline: 2px solid var(--accent); }
 
 /* Analysis: step buttons, live engine lines and the game's moves */
-.board-nav { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.board-nav { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 5px; }
 .board-nav button { display: grid; place-items: center; height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); cursor: pointer; transition: border-color 0.15s, background 0.15s; }
 .board-nav button:hover { border-color: var(--muted); }
 .board-nav button:active { background: var(--line); }
@@ -115,6 +115,7 @@ main { padding: 12px; display: grid; gap: 12px; max-width: 720px; margin-inline:
 .movelist { max-height: 84px; overflow-y: auto; }
 .movelist:empty { display: none; }
 .movelist .m { display: inline-block; margin-right: 6px; white-space: nowrap; } /* inline-block: the line may wrap between moves */
+.movelist .m.on { background: var(--accent); color: var(--accent-ink); border-radius: 4px; box-shadow: 0 0 0 2px var(--accent); }
 .movelist .inaccuracy { color: #c98a0a; font-weight: 700; }
 .movelist .mistake { color: #e06c1f; font-weight: 700; }
 .movelist .blunder { color: var(--bad); font-weight: 700; }

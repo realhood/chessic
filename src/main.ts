@@ -202,14 +202,19 @@ setBoard(state.board);
 // The analysis buttons and their keys, the same as on Chess.com and Lichess. Keys work anywhere in the panel, except while
 // typing in a field or using a modifier.
 let nav: Record<string, () => void> | undefined; // set while a game is on the board
+function showNav(buttons: NonNullable<typeof nav>) {
+  nav = buttons;
+  $('board-nav').hidden = false;
+  for (const b of document.querySelectorAll<HTMLElement>('[data-nav]')) b.hidden = !buttons[b.dataset.nav!];
+}
 const navKeys: Record<string, string> = { ArrowLeft: 'prev', ArrowRight: 'next', ArrowUp: 'first', Home: 'first', ArrowDown: 'last', End: 'last', f: 'flip', e: 'engine' };
-for (const b of document.querySelectorAll<HTMLButtonElement>('[data-nav]')) b.onclick = () => nav?.[b.dataset.nav!]();
+for (const b of document.querySelectorAll<HTMLButtonElement>('[data-nav]')) b.onclick = () => nav?.[b.dataset.nav!]?.();
 document.addEventListener('keydown', (e) => {
   if (!nav || $('activity').hidden || e.altKey || e.ctrlKey || e.metaKey) return;
   if ((e.target as HTMLElement).closest('input, textarea, select, [contenteditable]')) return;
   if (!navKeys[e.key]) return;
   e.preventDefault(); // stop the arrows from scrolling the panel
-  nav[navKeys[e.key]]();
+  nav[navKeys[e.key]]?.();
 });
 
 // ---- Board helpers ----
@@ -1298,7 +1303,7 @@ async function runReview(game: Game, color: Color, opponent: string, meLabel = '
   const setEngine = () => document.querySelector('[data-nav=engine]')!.setAttribute('aria-pressed', String(state.engineOn));
   setEngine();
   setAuto(0);
-  nav = {
+  showNav({
     first: () => go(cursor.first),
     prev: () => go(cursor.prev),
     next: () => go(cursor.next),
@@ -1311,8 +1316,7 @@ async function runReview(game: Game, color: Color, opponent: string, meLabel = '
       setEngine();
       think();
     },
-  };
-  $('board-nav').hidden = false;
+  });
 
   const setScore = (whiteCp: number, text = scoreText(whiteCp)) => {
     $('evalbar').hidden = false;
@@ -1570,13 +1574,17 @@ function runPlay(start: string[] = [], as?: Color) {
   const maia = level.startsWith('maia') ? (Number(level.slice(4)) as MaiaLevel) : undefined;
   const title = friend ? 'Two players' : maia ? `Maia ${maia}` : `Stockfish, ${level === 'max' ? 'strongest' : level}`;
   enter('play', title);
-  const mine = session;
+  let mine = session;
   // One core: at this depth more cores cost five times the memory and answer no faster.
   const score = (fen: string) => engine.evaluate(fen, { depth: 12, movetime: 500 });
   const chess = new Chess();
   const sans: string[] = [];
   const tally = { w: { mistake: 0, blunder: 0 }, b: { mistake: 0, blunder: 0 } };
   const name = (c: Color) => (friend ? colorName(c) : c === me ? 'You' : 'The bot');
+  const done: { verdict: Verdict; after: Eval }[] = []; // by ply, for the moves played here (not the opening line)
+  let view = 0; // the ply on the board: sans.length, or less while looking back
+  let attempt = 0; // a newer try at a move replaces one still being judged
+  let undone = 0;
   const warned = new Set<string>(); // the guard stops each blunder once; playing the same move again goes through
   let saves = 0;
   let pending: Verdict | undefined; // with 'one move later', the latest verdict waits here
@@ -1597,6 +1605,7 @@ function runPlay(start: string[] = [], as?: Color) {
     addMove(m.san);
     place(chess, m);
   }
+  view = sans.length;
   cur = score(chess.fen());
 
   const showScore = (whiteCp: number) => {
@@ -1606,7 +1615,7 @@ function runPlay(start: string[] = [], as?: Color) {
     $('eval-text').textContent = scoreText(whiteCp);
   };
   const showGame = () => {
-    panel.append(moveList, note);
+    panel.replaceChildren(moveList, note);
     if (live) $('evalbar').hidden = false;
   };
   // Puts a move's mark, message and score on screen.
@@ -1625,13 +1634,14 @@ function runPlay(start: string[] = [], as?: Color) {
   const finish = (text: string, kind: Kind) => {
     if (pending) reveal(pending); // the game is over, so nothing waits any more
     pending = undefined;
+    goTo(sans.length, true);
     enter('play', title); // ends this game's callbacks
     const count = (t: { mistake: number; blunder: number }) => `${t.blunder} blunder${t.blunder === 1 ? '' : 's'}, ${t.mistake} mistake${t.mistake === 1 ? '' : 's'}`;
     const a = friend ? 'White' : 'You';
     const b = friend ? 'Black' : 'Bot';
     const mineT = friend ? tally.w : tally[me];
     const theirT = friend ? tally.b : tally[me === 'w' ? 'b' : 'w'];
-    say(`${text} ${a}: ${count(mineT)}. ${b}: ${count(theirT)}.${saves ? ` The guard stopped ${saves}.` : ''}`, kind);
+    say(`${text} ${a}: ${count(mineT)}. ${b}: ${count(theirT)}.${saves ? ` The guard stopped ${saves}.` : ''}${undone ? ` Taken back: ${undone}.` : ''}`, kind);
     showGame();
     const white = friend ? 'White' : me === 'w' ? 'You' : 'Bot';
     const black = friend ? 'Black' : me === 'b' ? 'You' : 'Bot';
@@ -1639,6 +1649,11 @@ function runPlay(start: string[] = [], as?: Color) {
       button('New game', () => runPlay(start, as), 'btn primary'),
       button('Review this game', () =>
         runReview({ id: `practice:${Date.now()}`, url: '', white, black, ended: Date.now(), sans }, me, friend ? 'Black' : 'Bot', friend ? 'White' : 'Your accuracy')),
+      ...(lastTurn() < 0 ? [] : [button('Take back and play on', () => {
+        enter('play', title);
+        controls();
+        takeBack();
+      })]),
     );
   };
   // A failed engine ends the game with a message instead of a silent freeze; the next game starts fresh engines.
@@ -1650,13 +1665,64 @@ function runPlay(start: string[] = [], as?: Color) {
     panel.append(button('New game', () => runPlay(start, as), 'btn primary'));
   };
   cur.then((e) => mine === session && sans.length === start.length && showScore(chess.turn() === 'w' ? e.cp : -e.cp)).catch(engineDown);
-  showGame();
-  if (friend) {
-    panel.append(
-      button('Flip board', () => ground.toggleOrientation()),
-      button('End game', () => finish('Game ended.', 'info')),
-    );
-  } else panel.append(button('Resign', () => finish('You resigned.', 'bad')));
+
+  // ---- Going back: look at earlier moves, and play on from any of them ----
+  const history = () => chess.history({ verbose: true });
+  const at = (n: number) => (n < sans.length ? new Chess(history()[n].before) : chess);
+  const evalAt = (n: number) => (n === sans.length ? cur : done[n - 1] ? Promise.resolve(done[n - 1].after) : score(at(n).fen()));
+  const goTo = (n: number, still = false) => {
+    view = Math.max(0, Math.min(sans.length, n));
+    document.querySelector('.promo')?.remove(); // an unanswered promotion belongs to the position we are leaving
+    [...moveList.children].forEach((m, i) => m.classList.toggle('on', view < sans.length && i === view - 1));
+    ground.set({ lastMove: undefined, movable: { color: undefined } });
+    const here = at(view);
+    place(here, history()[view - 1]);
+    const v = done[view - 1]?.verdict;
+    if (v && v !== pending) showScore(v.whiteCp);
+    if (still) return;
+    const myMove = friend || here.turn() === me;
+    if (view === sans.length) return void (myMove ? humanTurn() : say('The bot is thinking…', 'busy'));
+    const label = view ? `After ${moveLabel(view - 1, sans[view - 1])}` : 'The start of the game';
+    say(`${label}. ${myMove ? 'Play another move to go on from here, or step forward to return.' : 'Step forward to return.'}`);
+    if (myMove) askMove(view);
+  };
+  // Drops every move from ply n on. Anything still being worked out for them is ignored.
+  const rewind = (n: number) => {
+    mine = ++session;
+    undone++;
+    for (const d of done.splice(n)) if (d?.verdict.j && d.verdict.j !== 'inaccuracy') tally[d.verdict.mover][d.verdict.j]--;
+    while (sans.length > n) {
+      sans.pop();
+      chess.undo();
+      moveList.lastElementChild!.remove();
+    }
+    if (done[n - 1]) cur = Promise.resolve(done[n - 1].after);
+    else {
+      cur = score(chess.fen()); // not judged yet: the start, or a move of the opening line
+      cur.then((e) => mine === session && sans.length === n && showScore(chess.turn() === 'w' ? e.cp : -e.cp)).catch(engineDown);
+    }
+    if (pending && pending.ply >= n) pending = undefined;
+    note.textContent = '';
+  };
+  // Where the last move of yours was played; -1 when there is none.
+  const lastTurn = () => {
+    let n = sans.length - 1;
+    if (!friend) while (n >= 0 && (n % 2 ? 'b' : 'w') !== me) n--;
+    return n;
+  };
+  const takeBack = () => {
+    const n = lastTurn();
+    if (n < 0) return;
+    rewind(n);
+    goTo(n);
+  };
+  const controls = () => {
+    mine = session;
+    showGame();
+    showNav({ first: () => goTo(0), prev: () => goTo(view - 1), next: () => goTo(view + 1), last: () => goTo(sans.length), flip: () => ground.toggleOrientation() });
+    panel.append(button('Take back', takeBack), friend ? button('End game', () => finish('Game ended.', 'info')) : button('Resign', () => finish('You resigned.', 'bad')));
+  };
+  controls();
 
   // Plays a move and judges it: before/after are engine scores from the mover's and then the opponent's view.
   const commit = (san: string, before: Eval, after: Eval) => {
@@ -1674,8 +1740,10 @@ function runPlay(start: string[] = [], as?: Color) {
       if (pending) reveal(pending);
       pending = v;
     } else reveal(v);
+    warned.clear(); // insisting means playing the same move again at once, not coming back to it later
+    done[ply] = { verdict: v, after };
     cur = Promise.resolve(after);
-    place(chess, m);
+    goTo(sans.length, true);
     if (chess.isCheckmate()) {
       const loser = chess.turn();
       return finish(friend ? `Checkmate. ${name(loser === 'w' ? 'b' : 'w')} wins!` : loser === me ? 'Checkmate. The bot wins.' : 'Checkmate. You win!', !friend && loser === me ? 'bad' : 'good');
@@ -1686,6 +1754,7 @@ function runPlay(start: string[] = [], as?: Color) {
   };
 
   const botTurn = async () => {
+    const s = session;
     say(maia ? `The ${maia}-rated bot is thinking…` : 'The bot is thinking…', 'busy');
     try {
       const before = await cur;
@@ -1696,41 +1765,45 @@ function runPlay(start: string[] = [], as?: Color) {
       const test = new Chess(chess.fen());
       test.move(san);
       const after = await score(test.fen());
-      if (mine === session) commit(san, before, after);
+      if (s === session) commit(san, before, after);
     } catch (e) {
-      engineDown(e);
+      if (s === session) engineDown(e);
     }
   };
   const humanTurn = () => {
-    const fen = chess.fen();
     say(friend ? `${colorName(chess.turn())} to move.` : guard ? 'Your move. Blunder guard is on.' : 'Your move.');
-    const askMove = () =>
-      ask(chess, async (san) => {
-        let before: Eval, after: Eval;
-        try {
-          before = await cur;
-          const test = new Chess(fen);
-          test.move(san);
-          after = await score(test.fen());
-        } catch (e) {
-          return engineDown(e);
-        }
-        if (mine !== session) return;
-        const best = before.best && before.best !== '(none)' ? new Chess(fen).move(uci(before.best)).san : undefined;
-        const key = `${fen} ${san}`;
-        if (guard && !warned.has(key) && san !== best && givesAway(before.cp, -after.cp)) {
-          warned.add(key);
-          saves++;
-          if (best && judge(moveLoss(before.cp, after.cp)) === 'blunder') addFixes([newCard(fen, best)]); // not from lost positions
-          ground.set({ lastMove: undefined });
-          place(chess, chess.history({ verbose: true }).at(-1)); // show the bot's last move, not the rejected one
-          say(`Look again: ${san} gives a lot away. Check what your opponent threatens and what is undefended. Play it again if you're sure.`, 'bad');
-          return askMove();
-        }
-        commit(san, before, after);
-      });
-    askMove();
+    askMove(sans.length);
   };
+  // Your move at ply n: the current position, or an earlier one, where a different move drops what came after it.
+  const askMove = (n: number) =>
+    ask(at(n), async (san) => {
+      if (san === sans[n]) return goTo(n + 1); // the move already played there
+      const s = session;
+      const mineNow = ++attempt;
+      const fen = at(n).fen();
+      let before: Eval, after: Eval;
+      try {
+        before = await evalAt(n);
+        const test = new Chess(fen);
+        test.move(san);
+        after = await score(test.fen());
+      } catch (e) {
+        return void (s === session && engineDown(e));
+      }
+      if (s !== session || mineNow !== attempt) return;
+      const best = before.best && before.best !== '(none)' ? new Chess(fen).move(uci(before.best)).san : undefined;
+      const key = `${fen} ${san}`;
+      if (guard && !warned.has(key) && san !== best && givesAway(before.cp, -after.cp)) {
+        warned.add(key);
+        saves++;
+        if (best && judge(moveLoss(before.cp, after.cp)) === 'blunder') addFixes([newCard(fen, best)]); // not from lost positions
+        goTo(n, true); // shows the bot's last move, not the rejected one
+        say(`Look again: ${san} gives a lot away. Check what your opponent threatens and what is undefended. Play it again if you're sure.`, 'bad');
+        return askMove(n);
+      }
+      if (n < sans.length) rewind(n);
+      commit(san, before, after);
+    });
   if (friend || chess.turn() === me) humanTurn();
   else later(botTurn, 150);
 }
