@@ -10,7 +10,7 @@ icon = (root / 'public' / 'icon128.png').as_uri()
 shots = [
     ('1-drill.png', 'Remember your openings', 'Drill every position in your repertoire. Spaced repetition brings each one back just before you would forget it.'),
     ('2-play.png', 'Play a bot that plays like a human', 'Maia plays like a real 1100 to 1900 player. See the score and every mistake as it happens, with an optional blunder guard.'),
-    ('3-review.png', 'Review your games with Stockfish', 'See the game on a graph, the same accuracy Chess.com or Lichess shows, and every mistake with the better move.'),
+    ('3-review.png', 'Review your games with Stockfish', 'Step through your finished games, try your own moves, and see the best lines and the score live.'),
     ('4-endgame.png', 'Master the key endgames', 'Play 31 essential endgames against Stockfish. If a move throws the win or the draw away, you see why and try again.'),
     ('5-openings.png', '3,177 openings and variations', 'Search by name or moves, learn a line with arrows, then play it from memory. 61 lessons explain every move.'),
 ]

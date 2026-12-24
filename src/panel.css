@@ -24,7 +24,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* Header and tabs */
 .bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; background: var(--surface); border-bottom: 1px solid var(--line); }
 .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; }
-.mark { width: 26px; height: 26px; }
+.brand img { width: 26px; height: 26px; }
 .pills { display: flex; gap: 6px; }
 .pill { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); white-space: nowrap; }
 .pill.hot { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
@@ -71,6 +71,32 @@ main { padding: 12px; display: grid; gap: 12px; max-width: 720px; margin-inline:
 .promo .promo-row { position: static; width: auto; height: auto; }
 .promo .promo-btn piece { position: static; display: block; width: 100%; height: 100%; transform: none; background-size: cover; }
 .promo-btn:hover, .promo-btn:focus-visible { background: #fff3d6; outline: 2px solid var(--accent); }
+
+/* Analysis: step buttons, live engine lines and the game's moves */
+.board-nav { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.board-nav button { display: grid; place-items: center; height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+.board-nav button:hover { border-color: var(--muted); }
+.board-nav button:active { background: var(--line); }
+.board-nav button[aria-pressed='true'] { color: var(--accent); border-color: var(--accent); }
+.board-nav svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.engine-lines { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); overflow: hidden; min-height: 113px; }
+.engine-lines .hint { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 4px 10px; font-size: 11.5px; }
+.engine-lines button { display: flex; gap: 8px; align-items: center; width: 100%; height: 28px; padding: 0 10px; border: 0; border-top: 1px solid var(--line); background: none; text-align: left; font-size: 13px; cursor: pointer; }
+.engine-lines button:hover { background: var(--bg); }
+.engine-lines b { flex: none; min-width: 46px; text-align: center; font-size: 12px; line-height: 18px; border-radius: 4px; background: #403b35; color: #fff; }
+.engine-lines b.white { background: #f3f1ec; color: #1d1b18; }
+.engine-lines span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sheet { position: relative; width: 100%; max-height: 190px; overflow-y: auto; display: grid; grid-template-columns: 34px 1fr 1fr; align-items: center; gap: 1px 4px; padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.sheet i { color: var(--muted); font-style: normal; font-size: 12px; text-align: right; padding-right: 4px; }
+.sheet button, .sideline button.m { padding: 3px 7px; border: 0; border-radius: 5px; background: none; text-align: left; font-weight: 600; font-size: 13.5px; cursor: pointer; }
+.sheet button:hover, .sideline button.m:hover { background: var(--bg); }
+.sheet button[aria-pressed='true'], .sideline button.m[aria-pressed='true'] { background: var(--accent); color: var(--accent-ink); }
+.mark { margin-left: 4px; font-weight: 800; }
+.mark.inaccuracy { color: #c98a0a; } .mark.mistake { color: #e06c1f; } .mark.blunder { color: var(--bad); }
+[aria-pressed='true'] > .mark { color: inherit; }
+.sideline { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; width: 100%; padding: 6px 8px; border-radius: 8px; border: 1px dashed var(--muted); }
+.sideline .btn { margin-left: auto; }
+.status .btn { flex: none; margin-left: auto; }
 
 /* Feedback under the board */
 .status { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--muted); min-height: 44px; }
@@ -162,13 +188,6 @@ ul.items { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .tag.bad { background: color-mix(in srgb, var(--bad) 16%, transparent); color: var(--bad); }
 .tag.warn { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
 
-.moves { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; width: 100%; }
-.moves button { width: 100%; display: flex; gap: 8px; align-items: center; text-align: left; padding: 7px 10px; border-radius: 7px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; }
-.moves button:hover, .moves button[aria-pressed='true'] { border-color: var(--ink); }
-.judge { min-width: 30px; text-align: center; font-weight: 800; border-radius: 5px; padding: 1px 4px; color: #fff; }
-.judge.inaccuracy { background: #e3a21a; }
-.judge.mistake { background: #e06c1f; }
-.judge.blunder { background: #c0392b; }
 .evalgraph { position: relative; width: 100%; height: 76px; border-radius: 8px; overflow: hidden; background: #403b35; cursor: pointer; }
 .evalgraph svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .evalgraph .dot { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; border: 1.5px solid #fff; }

@@ -1,6 +1,7 @@
 import { Chessground } from 'chessground';
 import type { Key } from 'chessground/types';
-import { Chess, SQUARES, type Square } from 'chess.js';
+import type { DrawShape } from 'chessground/draw';
+import { Chess, SQUARES, type Move, type Square } from 'chess.js';
 import 'chessground/assets/chessground.base.css';
 import 'chessground/assets/chessground.brown.css';
 import 'chessground/assets/chessground.cburnett.css';
@@ -10,8 +11,9 @@ import { buildCards, buildTree, key, parseLines, toLine } from './repertoire.ts'
 import { checkGame, moveLabel } from './prep.ts';
 import { chessComGames, lichessGames, type Game } from './games.ts';
 import { lessons, type Lesson } from './lessons.ts';
-import { blunderCards, judge, moveLoss, reviewGame, winPct, type Eval, type Judgement, type MoveReview } from './review.ts';
-import { createEngine } from './engine.ts';
+import { blunderCards, givesAway, judge, moveLoss, reviewGame, winPct, type Eval, type Judgement, type MoveReview } from './review.ts';
+import { createEngine, type Line } from './engine.ts';
+import { createCursor } from './cursor.ts';
 import { newRating, pickPuzzle, type PuzzleSet } from './puzzles.ts';
 import { choose, type MaiaLevel } from './maia.ts';
 import { maiaPolicy } from './maia-client.ts';
@@ -28,6 +30,7 @@ type State = {
   color: Color; lines: Record<Color, string>; cards: Card[]; // color: the side shown in My lines
   lichess: string; chesscom: string; seen: string[];
   puzzleRating: number; puzzlesSeen: string[]; puzzleFamily: string; lessonsDone: string[]; board: Board;
+  engineOn: boolean; // live engine while looking through a game
   endings: Card[]; // one per endgame tried, id `|<ending id>`
   fixes: Card[]; goodMoments: number; ratingAnswered: boolean;
   play: { opponent: 'bot' | 'friend'; color: Color | 'r'; level: Level; guard: boolean; live: boolean; timing: 'now' | 'next' };
@@ -56,7 +59,7 @@ async function load(): Promise<State> {
   const s: State = {
     color: 'w', lines: { w: '', b: '' }, cards: [], lichess: '', chesscom: '', seen: [],
     puzzleRating: 1500, puzzlesSeen: [], puzzleFamily: '', lessonsDone: [], board: 'brown',
-    fixes: [], endings: [], goodMoments: 0, ratingAnswered: false, ...saved,
+    fixes: [], endings: [], engineOn: true, goodMoments: 0, ratingAnswered: false, ...saved,
     play: { opponent: 'bot', color: 'w', level: 'maia1300', guard: true, live: true, timing: 'now', ...saved?.play },
   };
   if (saved && !saved.lines) s.lines[s.color] = saved.text ?? ''; // saved when a repertoire had one colour
@@ -164,12 +167,17 @@ for (const s of document.querySelectorAll<HTMLButtonElement>('.swatch')) {
 }
 setBoard(state.board);
 
-// Review shortcuts work anywhere in the panel, except while typing in a field or using a modifier.
+// The analysis buttons and their keys, the same as on Chess.com and Lichess. Keys work anywhere in the panel, except while
+// typing in a field or using a modifier.
+let nav: Record<string, () => void> | undefined; // set while a game is on the board
+const navKeys: Record<string, string> = { ArrowLeft: 'prev', ArrowRight: 'next', ArrowUp: 'first', Home: 'first', ArrowDown: 'last', End: 'last', f: 'flip', e: 'engine' };
+for (const b of document.querySelectorAll<HTMLButtonElement>('[data-nav]')) b.onclick = () => nav?.[b.dataset.nav!]();
 document.addEventListener('keydown', (e) => {
-  if (!reviewNav || $('activity').hidden || e.altKey || e.ctrlKey || e.metaKey) return;
-  const t = e.target as HTMLElement;
-  if (t.closest('input, textarea, select, [contenteditable]')) return;
-  if (reviewNav(e.key)) e.preventDefault(); // stop the arrows from scrolling the panel
+  if (!nav || $('activity').hidden || e.altKey || e.ctrlKey || e.metaKey) return;
+  if ((e.target as HTMLElement).closest('input, textarea, select, [contenteditable]')) return;
+  if (!navKeys[e.key]) return;
+  e.preventDefault(); // stop the arrows from scrolling the panel
+  nav[navKeys[e.key]]();
 });
 
 // ---- Board helpers ----
@@ -180,13 +188,14 @@ let mode: 'drill' | 'ending' | 'lesson' | 'review' | 'puzzle' | 'play' = 'drill'
 const engine = createEngine(); // games: the bot, the score and the blunder guard
 const analyst = createEngine(true); // full game review, on several cores
 let reviewing = false;
-let reviewNav: ((key: string) => boolean) | undefined; // keyboard handler of the review on screen
 
 // Ends whatever is on the board.
 function reset() {
   session++;
   active = false;
-  reviewNav = undefined;
+  nav = undefined;
+  engine.pause();
+  $('board-nav').hidden = $('engine-lines').hidden = true;
   if (reviewing) analyst.stop(); // abandon a running analysis
   reviewing = false;
   panel.replaceChildren();
@@ -848,100 +857,218 @@ function runPuzzle(family: string) {
 
 const marks = { inaccuracy: '?!', mistake: '?', blunder: '??' };
 
+const markColor = { inaccuracy: '#e3a21a', mistake: '#e06c1f', blunder: '#c0392b' };
+
+// A finished game on an analysis board: step through it, try other moves, and see what the engine thinks of any position.
+// The report (marks, accuracy, graph) is worked out in the background and added when it is ready.
 async function runReview(game: Game, color: Color, opponent: string, meLabel = 'Your accuracy') {
   enter('review', `Game vs ${opponent}`);
   const mine = session;
+  const cursor = createCursor(game.sans);
+  let review: Awaited<ReturnType<typeof reviewGame>>;
+  let graph: ReturnType<typeof evalGraph> | undefined;
+  let fen = ''; // the position on the board
+  let badge: DrawShape[] = [];
+  const linesEl = $('engine-lines');
+  const report = el('p', { className: 'hint' });
+  const summary = el('div', { className: 'accuracy' });
+  const actions = el('div', { className: 'row' });
+  const sideline = el('div', { className: 'sideline', hidden: true });
+  const sheet = el('div', { className: 'sheet' });
+  const cells = game.sans.map((san, i) => {
+    if (i % 2 === 0) sheet.append(el('i', { textContent: `${i / 2 + 1}.` }));
+    const b = el('button', { type: 'button', onclick: () => go(() => cursor.goto(i + 1)) }, san);
+    sheet.append(b);
+    return b;
+  });
+  panel.append(sideline, sheet, actions, report, summary);
+
+  let auto = 0; // the running autoplay, 0 when stopped
+  const setAuto = (id: number) => {
+    auto = id;
+    document.querySelector('[data-nav=auto]')!.setAttribute('aria-pressed', String(id > 0));
+  };
+  const go = (move: () => unknown) => {
+    setAuto(0);
+    move();
+    show();
+  };
+  const tick = (id: number) => {
+    if (auto !== id) return;
+    if (!cursor.next()) return setAuto(0);
+    show();
+    later(() => tick(id), 1000);
+  };
+  const setEngine = () => document.querySelector('[data-nav=engine]')!.setAttribute('aria-pressed', String(state.engineOn));
+  setEngine();
+  setAuto(0);
+  nav = {
+    first: () => go(cursor.first),
+    prev: () => go(cursor.prev),
+    next: () => go(cursor.next),
+    last: () => go(cursor.last),
+    auto: () => (auto ? setAuto(0) : (setAuto(Date.now()), tick(auto))),
+    flip: () => ground.toggleOrientation(),
+    engine: () => {
+      state = { ...state, engineOn: !state.engineOn };
+      save();
+      setEngine();
+      think();
+    },
+  };
+  $('board-nav').hidden = false;
+
+  const setScore = (whiteCp: number, text = scoreText(whiteCp)) => {
+    $('evalbar').hidden = false;
+    $('eval-fill').style.width = Math.abs(whiteCp) >= 10000 ? (whiteCp > 0 ? '100%' : '0%') : `${winPct(whiteCp)}%`;
+    $('eval-text').textContent = text;
+  };
+
+  // The live engine: three best lines, an arrow for the first, and the score bar.
+  const think = () => {
+    const at = fen;
+    const chess = new Chess(at);
+    const white = chess.turn() === 'w' ? 1 : -1;
+    ground.setAutoShapes(badge);
+    const known = !cursor.depth ? review?.whiteCp[cursor.ply] : undefined;
+    if (known !== undefined) setScore(known);
+    linesEl.hidden = !state.engineOn;
+    $('evalbar').hidden = !state.engineOn && known === undefined;
+    const head = el('p', { className: 'hint' });
+    linesEl.replaceChildren(head);
+    engine.pause();
+    if (!state.engineOn) return;
+    if (chess.isGameOver()) {
+      const mated = chess.isCheckmate();
+      setScore(mated ? -white * 10000 : 0, mated ? 'Checkmate' : 'Draw');
+      return void (head.textContent = mated ? 'Checkmate.' : 'The game is drawn here.');
+    }
+    head.textContent = 'Thinking…';
+    const found: Line[] = [];
+    let timer = 0;
+    const draw = () => {
+      timer = 0;
+      if (mine !== session || at !== fen || !state.engineOn || !found[0]) return;
+      const best = found[0];
+      head.textContent = `Stockfish 19 · depth ${best.depth} · click a line to play it`;
+      setScore(best.cp * white, best.mate === undefined ? undefined : `${best.mate * white > 0 ? '' : '−'}M${Math.abs(best.mate)}`);
+      const m = uci(best.pv[0]);
+      ground.setAutoShapes([...badge, { orig: m.from as Key, dest: m.to as Key, brush: 'green' }]);
+      linesEl.replaceChildren(head, ...found.filter(Boolean).map((l) => {
+        const c = new Chess(at);
+        const start = cursor.path().length;
+        const sans = l.pv.slice(0, 8).map((u) => c.move(uci(u)).san);
+        const text = sans.map((s, i) => ((start + i) % 2 ? (i ? s : `${(start + 1) / 2}… ${s}`) : `${(start + i) / 2 + 1}. ${s}`)).join(' ');
+        const cp = l.cp * white;
+        return el('button', { type: 'button', title: text, onclick: () => go(() => cursor.play(sans[0])) },
+          el('b', { className: cp >= 0 ? 'white' : '', textContent: l.mate === undefined ? scoreText(cp) : `${cp > 0 ? '' : '−'}M${Math.abs(l.mate)}` }),
+          el('span', { textContent: text }));
+      }));
+    };
+    engine.analyse(at, 3, (l) => {
+      found[l.rank - 1] = l;
+      timer ||= setTimeout(draw, 120); // the engine reports far faster than anyone reads
+    }).catch((e) => {
+      if (mine === session && at === fen) head.textContent = `The engine stopped (${(e as Error).message}). Move on to restart it.`;
+    });
+  };
+
+  // Draws the position after exactly the moves the cursor has reached.
+  const show = () => {
+    document.querySelector('.promo')?.remove(); // an unanswered promotion belongs to the position we are leaving
+    const path = cursor.path();
+    const chess = new Chess();
+    const fens = [chess.fen()];
+    let last: Move | undefined;
+    for (const san of path) {
+      last = chess.move(san);
+      fens.push(chess.fen());
+    }
+    fen = chess.fen();
+    const { ply, depth, side: own } = cursor;
+    const m = !depth && ply ? review?.moves[ply - 1] : undefined;
+    badge = m?.judgement && last ? [{ orig: last.to as Key, label: { text: marks[m.judgement], fill: markColor[m.judgement] } }] : [];
+    $('act-opening').textContent = '';
+    showOpening(...fens); // stepping back must also step the name back
+    ground.set({ lastMove: undefined, movable: { color: undefined } });
+    place(chess, last);
+    if (!chess.isGameOver()) ask(chess, (san) => go(() => cursor.play(san)));
+
+    const label = last ? moveLabel(path.length - 1, last.san) : '';
+    if (!last) say('Start of the game. Step through it, or move a piece to try something else.');
+    else if (depth) say(`${label}, in your own line.`);
+    else if (m?.judgement) {
+      say(`${label} was ${m.judgement === 'inaccuracy' ? 'an' : 'a'} ${m.judgement}.${m.bestSan ? ` ${m.bestSan} was best.` : ''}`, 'bad');
+      if (m.bestSan) statusEl.append(button(`Try ${m.bestSan}`, () => go(() => (cursor.goto(ply - 1), cursor.play(m.bestSan!))), 'btn small'));
+    } else say(m && m.bestSan === m.san ? `${label}: the engine’s first choice too.` : label, m ? 'good' : 'info');
+
+    cells.forEach((b, i) => b.setAttribute('aria-pressed', String(!depth && i === ply - 1)));
+    const cell = cells[ply - 1];
+    sheet.scrollTop = cell ? cell.offsetTop - sheet.clientHeight / 2 : 0; // only the list scrolls, never the panel
+    graph?.select(ply - 1);
+    sideline.hidden = !own.sans.length;
+    sideline.replaceChildren(
+      ...own.sans.map((san, i) => {
+        const n = own.at + i;
+        const b = el('button', { type: 'button', className: 'm', onclick: () => go(() => cursor.gotoSide(i + 1)) }, n % 2 === 0 || !i ? moveLabel(n, san) : san);
+        b.setAttribute('aria-pressed', String(depth === i + 1));
+        return b;
+      }),
+      ...(depth ? [button('Back to the game', () => go(() => cursor.goto(own.at)), 'btn small')] : []));
+    think();
+  };
+  const playFrom = button('Play from here against the bot', () => {
+    const sans = cursor.path();
+    if (!new Chess(fen).isGameOver()) runPlay(sans, new Chess(fen).turn());
+  }, 'btn small');
+  actions.append(playFrom);
+
   reviewing = true;
-  ground.set({ orientation: side(color), fen: 'start', lastMove: undefined, check: false });
-  let r;
+  ground.set({ orientation: side(color), check: false });
+  show();
   try {
-    r = await reviewGame(
+    review = await reviewGame(
       game.sans,
       // up to 0.3 s per position: with all cores that searches about 9x more than the single-threaded build
-      (fen) => analyst.evaluate(fen, { depth: 22, movetime: 300 }),
-      (done, total) => say(`Analysing your game vs ${opponent}: ${Math.round((done / total) * 100)}%${analyst.threads ? '' : ' (single core)'}`, 'busy'),
+      (f) => analyst.evaluate(f, { depth: 22, movetime: 300 }),
+      (done, total) => {
+        if (mine === session) report.textContent = `Preparing the report: ${Math.round((done / total) * 100)}%${analyst.threads ? '' : ' (single core)'}`;
+      },
     );
   } catch (e) {
-    if (mine === session) {
-      say(`Review failed: ${(e as Error).message}. Try again, or reload the extension.`, 'bad');
-    }
-    return;
+    if (mine === session) report.textContent = `The report failed: ${(e as Error).message}. You can still use the board.`;
   } finally {
     if (mine === session) {
       reviewing = false;
       analyst.stop(); // it holds about 500 MB on several cores, so give it back at once
     }
   }
-  if (!r || mine !== session) return;
+  if (mine !== session) return;
+  if (!review) return think();
+  const done = review;
   const other: Color = color === 'w' ? 'b' : 'w';
-  const review = r;
-  const added = addFixes(blunderCards(review.moves, color));
-  say(`Review done.${added ? ` ${added} of your mistakes added to Train as drills.` : ''} Click the graph or a marked move to see it on the board.`, 'good');
+  const added = addFixes(blunderCards(done.moves, color));
+  report.textContent = added ? `${added} of your mistakes added to Train as drills.` : '';
   // The site's own accuracy leads when the site has one (it is the number the player sees there); Chessic's follows.
   const site = game.siteAccuracy;
   const pct = (v: number) => `${Number.isInteger(v) ? v : v.toFixed(1)}%`;
   const stat = (c: Color, label: string) =>
     el('div', { className: 'stat' },
-      el('strong', { textContent: pct(site ? site[c] : review.accuracy[c]) }),
+      el('strong', { textContent: pct(site ? site[c] : done.accuracy[c]) }),
       el('span', { textContent: label }),
-      el('small', { className: 'sub', textContent: site ? `${site.site} · Chessic ${review.accuracy[c]}%` : 'Chessic, Lichess method' }));
-  panel.append(el('div', { className: 'accuracy' }, stat(color, meLabel), stat(other, opponent)));
-  const list = el('ul', { className: 'moves' });
-  const buttons = new Map<number, HTMLButtonElement>();
-  // Shows the position before a marked move with both arrows, or the position after any other move.
-  let current = -1;
-  const showPly = (ply: number) => {
-    current = ply;
-    const m = review.moves[ply];
-    graph.select(ply);
-    $('act-opening').textContent = '';
-    showOpening(...review.moves.slice(0, ply + 1).map((r) => r.fen)); // stepping back must also step the name back
-    for (const [p, b] of buttons) b.setAttribute('aria-pressed', String(p === ply));
-    ground.set({ lastMove: undefined });
-    if (m.judgement) {
-      place(new Chess(m.fen));
-      ground.setAutoShapes([
-        { orig: m.from as Key, dest: m.to as Key, brush: 'red' },
-        ...(m.bestFrom ? [{ orig: m.bestFrom as Key, dest: m.bestTo as Key, brush: 'green' }] : []),
-      ]);
-      say(`${moveLabel(m.ply, m.san)} was ${m.judgement === 'inaccuracy' ? 'an' : 'a'} ${m.judgement}. Red: the move played. Green: the engine's choice, ${m.bestSan}.`, 'bad');
-    } else {
-      const chess = new Chess(m.fen);
-      chess.move(m.san);
-      ground.setAutoShapes([]);
-      place(chess, m);
-      say(`${moveLabel(m.ply, m.san)} · score ${scoreText(review.whiteCp[ply + 1])}`);
-    }
-  };
-  const graph = evalGraph(review.whiteCp, review.moves, showPly);
-  const last = review.moves.length - 1;
-  // Same keys as Chess.com and Lichess: arrows step through moves, up/Home and down/End jump to the ends.
-  const keys: Record<string, () => number> = {
-    ArrowRight: () => Math.min(last, current + 1),
-    ArrowLeft: () => Math.max(0, current - 1),
-    ArrowUp: () => 0,
-    Home: () => 0,
-    ArrowDown: () => last,
-    End: () => last,
-  };
-  reviewNav = (key) => {
-    if (!keys[key] || last < 0) return false;
-    showPly(keys[key]());
-    return true;
-  };
-  panel.append(graph, el('p', { className: 'hint', textContent: '← → step through moves · ↑ ↓ first and last move' }));
-  const marked = review.moves.filter((m) => m.judgement);
-  if (!marked.length) return void panel.append(el('span', { className: 'hint', textContent: 'No inaccuracies or worse. Clean game!' }));
-  for (const m of marked) {
-    const who = (m.ply % 2 === 0 ? 'w' : 'b') === color ? 'You' : opponent;
-    const b = el('button', { type: 'button', onclick: () => showPly(m.ply) },
-      el('span', { className: `judge ${m.judgement}`, textContent: marks[m.judgement!] }),
-      `${moveLabel(m.ply, m.san)} · ${who} · best ${m.bestSan ?? '–'}`,
-    );
-    buttons.set(m.ply, b);
-    list.append(el('li', {}, b));
+      el('small', { className: 'sub', textContent: site ? `${site.site} · Chessic ${done.accuracy[c]}%` : 'Chessic, Lichess method' }));
+  summary.append(stat(color, meLabel), stat(other, opponent));
+  if (done.moves.length) summary.before((graph = evalGraph(done.whiteCp, done.moves, (p) => go(() => cursor.goto(p + 1)))));
+  const judged = done.moves.filter((m) => m.judgement);
+  for (const m of judged) cells[m.ply].append(el('span', { className: `mark ${m.judgement}`, textContent: marks[m.judgement!] }));
+  const own = judged.filter((m) => (m.ply % 2 === 0 ? 'w' : 'b') === color);
+  if (own.length) {
+    actions.prepend(button(`My next mistake (${own.length})`, () => go(() => {
+      const at = cursor.ply - 1;
+      cursor.goto((own.find((m) => m.ply > at) ?? own[0]).ply + 1);
+    }), 'btn small primary'));
   }
-  panel.append(list);
+  show();
 }
 
 // White's win chance over the game: white fills from the bottom, dots mark inaccuracies, mistakes and blunders.
@@ -974,10 +1101,10 @@ function evalGraph(whiteCp: number[], moves: MoveReview[], onPick: (ply: number)
   };
   return Object.assign(box, {
     select(ply: number) {
-      cursor.hidden = false;
+      cursor.hidden = false; // ply -1 is the start of the game
       cursor.style.left = `${x(ply + 1)}%`;
       box.ariaValueNow = String(ply + 1);
-      box.ariaValueText = moveLabel(ply, moves[ply].san);
+      box.ariaValueText = moves[ply] ? moveLabel(ply, moves[ply].san) : 'Start of the game';
     },
   });
 }
@@ -1054,7 +1181,7 @@ function runPlay(start: string[] = [], as?: Color) {
   const sans: string[] = [];
   const tally = { w: { mistake: 0, blunder: 0 }, b: { mistake: 0, blunder: 0 } };
   const name = (c: Color) => (friend ? colorName(c) : c === me ? 'You' : 'The bot');
-  let warnedFen = ''; // the guard stops a blunder once per position
+  const warned = new Set<string>(); // the guard stops each blunder once; playing the same move again goes through
   let saves = 0;
   let pending: Verdict | undefined; // with 'one move later', the latest verdict waits here
   // Score of the current position from the side to move's view; each move is judged against it.
@@ -1193,10 +1320,12 @@ function runPlay(start: string[] = [], as?: Color) {
           return engineDown(e);
         }
         if (mine !== session) return;
-        if (guard && warnedFen !== fen && judge(moveLoss(before.cp, after.cp)) === 'blunder') {
-          warnedFen = fen;
+        const best = before.best && before.best !== '(none)' ? new Chess(fen).move(uci(before.best)).san : undefined;
+        const key = `${fen} ${san}`;
+        if (guard && !warned.has(key) && san !== best && givesAway(before.cp, -after.cp)) {
+          warned.add(key);
           saves++;
-          if (before.best && before.best !== '(none)') addFixes([newCard(fen, new Chess(fen).move(uci(before.best)).san)]);
+          if (best && judge(moveLoss(before.cp, after.cp)) === 'blunder') addFixes([newCard(fen, best)]); // not from lost positions
           ground.set({ lastMove: undefined });
           place(chess, chess.history({ verbose: true }).at(-1)); // show the bot's last move, not the rejected one
           say(`Look again: ${san} gives a lot away. Check what your opponent threatens and what is undefended. Play it again if you're sure.`, 'bad');

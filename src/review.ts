@@ -98,3 +98,10 @@ export async function reviewGame(sans: string[], evaluate: Evaluate, onProgress?
   });
   return { moves, whiteCp, accuracy: gameAccuracy(whiteCp) }; // whiteCp: one score per position, for the graph
 }
+
+// Should the guard stop this move? Scores are from the mover's view. Winning chances alone miss a piece hung in a position that
+// is already bad, where they are close to zero anyway, so a drop of three pawns counts too unless the mover still wins easily.
+export function givesAway(before: number, after: number): boolean {
+  const cap = (cp: number) => Math.max(-2000, Math.min(2000, cp));
+  return judge(moveLoss(before, -after)) === 'blunder' || (after < 500 && cap(before) - cap(after) >= 300);
+}

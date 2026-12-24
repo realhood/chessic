@@ -40,11 +40,12 @@ CHECK YOUR REAL GAMES
 • See exactly where each game left your preparation; your own mistakes go back into review.
 • Review any finished game with Stockfish: an evaluation graph, the same accuracy Chess.com or Lichess shows for
   that game, and every inaccuracy, mistake and blunder with the better move.
-• Step through any game with the arrow keys, just like on Chess.com and Lichess.
+• Step through any finished game with buttons or arrow keys, and try your own moves on the board.
+• See Stockfish's three best lines and a score bar live for every position you look at.
 
 PLAY AND PRACTISE
 • Play a human-like bot (Maia, rated 1100 to 1900) or Stockfish at four strengths.
-• Optional blunder guard stops a blunder once and asks you to look again.
+• Optional blunder guard stops every new blunder and asks you to look again.
 • Live score and move marks, shown right away or one move later.
 • Friend mode: two players take turns on one board.
 • Every blunder becomes a drill, so you practise the position until you get it right.

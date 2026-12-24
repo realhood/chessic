@@ -43,7 +43,8 @@
 - **Practice games** against Maia, a bot that plays like a 1100–1900 human, or Stockfish, with an optional blunder guard,
   live score and move marks. Friend mode lets two players take turns on one board.
 - **Game review** of your finished Lichess and Chess.com games: evaluation graph, the site's own accuracy plus Chessic's,
-  every mistake with the better move, and arrow-key navigation. Your blunders become drills.
+  every mistake with the better move. Try your own moves on the board, with the engine's three best lines and a score bar live.
+  Step with buttons or arrow keys. Your blunders become drills.
 - **Light on your computer**: engines start when needed and shut down after a minute unused.
 - **Private by design**: no account, no server, no ads. It never reads or changes the websites you visit.
 
@@ -114,9 +115,10 @@ and comes in brown, green or blue (My lines tab).
   five times the memory and answer no faster. Only a full game review uses several cores, and it frees them when done.
   Maia runs in its own worker. WebAssembly memory never shrinks, so unused workers are closed after a minute.
 - Game review: **Review** on any game in My games runs Stockfish 19 (lite, multi-threaded WASM) on every position.
-  It shows each side's accuracy and every inaccuracy (?!), mistake (?) and blunder (??). An evaluation graph shows the whole game; click it to jump to any move. Keyboard, as on Chess.com and Lichess:
-  ← → step through moves, ↑ or Home for the first move, ↓ or End for the last. Click a marked move to see the move played
-  (red arrow) and the engine's choice (green). Move labels use Lichess's thresholds, and accuracy is a port of Lichess's
+  It shows each side's accuracy and every inaccuracy (?!), mistake (?) and blunder (??). An evaluation graph shows the whole game; click it to jump to any move. Buttons
+  under the board step through it. A marked move carries its mark on the board, with the better move one click away. The board always shows the position after one single move, and moving a piece
+  starts a side line. A second, single-threaded Stockfish shows its three best lines live, in about 0.2 s. Keys: ← → for one
+  move, ↑ ↓ for the ends, F to flip, E for the engine. Move labels use Lichess's thresholds, and accuracy is a port of Lichess's
   formula (a volatility-weighted mean averaged with a harmonic mean, so one blunder costs what it should). Given Lichess's own
   evaluations, it reproduced Lichess's accuracy exactly for 74 of 75 analysed games (the other was 1 point off).
   When the site has its own accuracy for the game (Chess.com always, Lichess for analysed games), that number is shown
@@ -125,7 +127,8 @@ and comes in brown, green or blue (My lines tab).
   (Easy uses Skill Level 0 at depth 2, Strongest full strength at depth 12). Maia picks the moves people of that rating
   actually play, sampled so it varies like a person; it runs in the browser through onnxruntime-web, about 0.1 s a move.
   With the blunder guard on, a full-strength engine checks each of your moves; if one gives up 15+ win-chance points
-  (Lichess's blunder line) it is taken back once with a "look again" message. Play it again to insist.
+  (Lichess's blunder line), or three pawns when you are already worse, it is taken back with a "look again" message. Every
+  new blunder is stopped; play the same move again to insist.
   With live score on (default), a score bar shows the evaluation after every move, the move list marks ?!, ? and ??
   the moment a move is played (yours and the bot's), and the game ends with a count of each side's blunders and mistakes.
 - Friend mode (Play tab, Opponent: a friend): two players take turns on the panel's board. No guard; every move is

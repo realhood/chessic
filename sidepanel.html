@@ -7,7 +7,7 @@
 </head>
 <body>
   <header class="bar">
-    <div class="brand"><img class="mark" src="./icon48.png" width="26" height="26" alt="" />Chessic</div>
+    <div class="brand"><img src="./icon48.png" width="26" height="26" alt="" />Chessic</div>
     <div class="pills">
       <span id="due-pill" class="pill" title="Positions due for review"></span>
       <span id="rating-pill" class="pill" title="Your puzzle rating"></span>
@@ -30,7 +30,18 @@
         <button class="icon-btn" id="act-close" aria-label="Close" title="Close">✕</button>
       </div>
       <div class="board-wrap"><div id="board"></div></div>
+      <!-- Directly under the board, so the buttons stay put while the text below changes -->
+      <div id="board-nav" class="board-nav" role="toolbar" aria-label="Step through the game" hidden>
+        <button data-nav="first" aria-label="First position" title="First position (↑)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6l-7 6 7 6M7 6v12" /></svg></button>
+        <button data-nav="prev" aria-label="Back one move" title="Back one move (←)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
+        <button data-nav="auto" aria-label="Play the moves" title="Play the moves" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg></button>
+        <button data-nav="next" aria-label="Forward one move" title="Forward one move (→)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
+        <button data-nav="last" aria-label="Last position" title="Last position (↓)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l7 6-7 6M17 6v12" /></svg></button>
+        <button data-nav="flip" aria-label="Flip the board" title="Flip the board (F)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 19V5M4 9l4-4 4 4M16 5v14M12 15l4 4 4-4" /></svg></button>
+        <button data-nav="engine" aria-label="Live engine" title="Live engine on or off (E)" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4" /></svg></button>
+      </div>
       <div id="evalbar" class="evalbar" hidden aria-label="Engine score"><span id="eval-fill"></span><b id="eval-text"></b></div>
+      <div id="engine-lines" class="engine-lines" hidden aria-label="Engine suggestions"></div>
       <div id="status" class="status" role="status" data-kind="info"></div>
       <div id="panel" class="actions"></div>
     </section>
@@ -88,7 +99,7 @@
             </select>
           </label>
         </div>
-        <label class="check" id="guard-option"><input type="checkbox" id="play-guard" checked /> <span>Blunder guard<small>Stops a blunder once and asks you to look again</small></span></label>
+        <label class="check" id="guard-option"><input type="checkbox" id="play-guard" checked /> <span>Blunder guard<small>Stops every new blunder and asks you to look again. Play the same move twice to insist</small></span></label>
         <label class="check"><input type="checkbox" id="play-live" checked /> <span>Score and marks<small>Shows who is better and marks mistakes</small></span></label>
         <label class="field" id="timing-option">Show marks
           <select id="play-timing"><option value="now">Right after the move</option><option value="next">One move later</option></select>

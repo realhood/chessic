@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { blunderCards, judge, moveLoss, reviewGame, winPct } from './review.ts';
+import { blunderCards, givesAway, judge, moveLoss, reviewGame, winPct } from './review.ts';
 
 test('win curve and thresholds', () => {
   assert.equal(winPct(0), 50);
@@ -85,4 +85,13 @@ test('moves next to a missing evaluation are left out, as on Lichess', async () 
   assert.ok(gameAccuracy([20, 20, 900, 900, 900]).b < 100, "Black's 1...?? (White goes +0.2 to +9) counts");
   // the same blunder next to a missing evaluation is left out
   assert.deepEqual(gameAccuracy([20, 20, null, 900, 900]), { w: 100, b: 100 });
+});
+
+test('the guard also speaks up when the game is already going badly', () => {
+  assert.ok(givesAway(20, -400)); // a level game thrown away
+  assert.ok(givesAway(-700, -1500)); // hanging more when already lost
+  assert.ok(givesAway(-900, -10000)); // walking into mate
+  assert.ok(!givesAway(-700, -800));
+  assert.ok(!givesAway(1500, 900)); // still winning easily
+  assert.ok(!givesAway(30, -40));
 });
