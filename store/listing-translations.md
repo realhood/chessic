@@ -11,7 +11,7 @@ Screenshots can stay the English ones for every language.
 Chessic es un entrenador gratuito de aperturas de ajedrez para el panel lateral de Chrome. Funciona en tu ordenador, es de código abierto y no necesita cuenta, anuncios ni suscripción.
 
 • Repasa tu repertorio con repetición espaciada (FSRS): cada posición vuelve justo antes de que la olvides.
-• 30 lecciones: aperturas para blancas y negras y 8 trampas famosas.
+• 61 lecciones guiadas, 8 de ellas trampas famosas, y 3177 aperturas y variantes para buscar y aprender.
 • Carga tus partidas terminadas de Lichess o Chess.com y mira dónde te saliste de tu preparación.
 • Analiza partidas terminadas con Stockfish: gráfico de evaluación, precisión y la mejor jugada.
 • Problemas de la base de datos de Lichess, ordenados por apertura.
@@ -25,7 +25,7 @@ La interfaz está en inglés.
 Chessic é um treinador gratuito de aberturas de xadrez no painel lateral do Chrome. Roda no seu computador, é de código aberto e não pede conta, anúncios nem assinatura.
 
 • Revise seu repertório com repetição espaçada (FSRS): cada posição volta pouco antes de você esquecê-la.
-• 30 lições: aberturas de brancas e pretas e 8 armadilhas famosas.
+• 61 lições guiadas, 8 delas armadilhas famosas, e mais 3177 aberturas e variantes para buscar e aprender.
 • Carregue suas partidas terminadas do Lichess ou Chess.com e veja onde você saiu da preparação.
 • Analise partidas terminadas com o Stockfish: gráfico de avaliação, precisão e o melhor lance.
 • Quebra-cabeças do banco de dados do Lichess, separados por abertura.
@@ -39,7 +39,7 @@ A interface está em inglês.
 Chessic ist ein kostenloser Eröffnungstrainer für Schach im Seitenbereich von Chrome. Er läuft auf deinem Computer, ist Open Source und braucht kein Konto, keine Werbung und kein Abo.
 
 • Wiederhole dein Repertoire mit verteilter Wiederholung (FSRS): Jede Stellung kommt zurück, kurz bevor du sie vergisst.
-• 30 Lektionen: Eröffnungen für Weiß und Schwarz und 8 bekannte Fallen.
+• 61 geführte Lektionen, davon 8 bekannte Fallen, und 3177 Eröffnungen und Varianten zum Suchen und Lernen.
 • Lade deine beendeten Partien von Lichess oder Chess.com und sieh, wo du deine Vorbereitung verlassen hast.
 • Analysiere beendete Partien mit Stockfish: Bewertungsgrafik, Genauigkeit und der bessere Zug.
 • Aufgaben aus der Lichess-Datenbank, nach Eröffnung sortiert.
@@ -53,7 +53,7 @@ Die Oberfläche ist auf Englisch.
 Chessic est un entraîneur d'ouvertures d'échecs gratuit dans le panneau latéral de Chrome. Il fonctionne sur votre ordinateur, il est open source, sans compte, sans publicité et sans abonnement.
 
 • Révisez votre répertoire avec la répétition espacée (FSRS) : chaque position revient juste avant que vous l'oubliiez.
-• 30 leçons : ouvertures pour les Blancs et les Noirs et 8 pièges célèbres.
+• 61 leçons guidées, dont 8 pièges célèbres, et 3177 ouvertures et variantes à chercher et à apprendre.
 • Chargez vos parties terminées de Lichess ou Chess.com et voyez où vous avez quitté votre préparation.
 • Analysez vos parties terminées avec Stockfish : graphique d'évaluation, précision et meilleur coup.
 • Problèmes de la base de données Lichess, classés par ouverture.
@@ -67,7 +67,7 @@ L'interface est en anglais.
 Chessic — бесплатный тренажёр шахматных дебютов на боковой панели Chrome. Работает на вашем компьютере, с открытым исходным кодом, без аккаунта, рекламы и подписки.
 
 • Повторяйте свой репертуар с интервальными повторениями (FSRS): каждая позиция возвращается перед тем, как вы её забудете.
-• 30 уроков: дебюты за белых и за чёрных и 8 известных ловушек.
+• 61 урок с пояснениями, из них 8 известных ловушек, и 3177 дебютов и вариантов с поиском.
 • Загрузите свои завершённые партии с Lichess или Chess.com и посмотрите, где вы вышли из подготовки.
 • Разбирайте завершённые партии со Stockfish: график оценки, точность и лучший ход.
 • Задачи из базы Lichess, разбитые по дебютам.
@@ -81,7 +81,7 @@ Chessic — бесплатный тренажёр шахматных дебют�
 Chessic, Chrome के साइड पैनल में चलने वाला मुफ़्त शतरंज ओपनिंग ट्रेनर है। यह आपके कंप्यूटर पर चलता है, ओपन सोर्स है, और इसमें न खाता चाहिए, न विज्ञापन, न सदस्यता।
 
 • स्पेस्ड रिपिटिशन (FSRS) से अपना रिपर्टॉयर दोहराएँ: हर पोज़ीशन भूलने से ठीक पहले वापस आती है।
-• 30 पाठ: सफ़ेद और काले की ओपनिंग और 8 मशहूर जाल।
+• 61 गाइडेड पाठ, जिनमें 8 मशहूर जाल हैं, और खोजने व सीखने के लिए 3177 ओपनिंग और वेरिएशन।
 • Lichess या Chess.com से अपने पूरे हो चुके गेम लोड करें और देखें कि आप तैयारी से कहाँ बाहर गए।
 • पूरे हो चुके गेम का Stockfish से विश्लेषण: मूल्यांकन ग्राफ़, सटीकता और बेहतर चाल।
 • Lichess डेटाबेस की पहेलियाँ, ओपनिंग के अनुसार।
@@ -95,7 +95,7 @@ Chessic, Chrome के साइड पैनल में चलने वा�
 Chessic یک مربی رایگان گشایش‌های شطرنج در پنل کناری Chrome است. روی رایانهٔ خودتان اجرا می‌شود، متن‌باز است و حساب کاربری، تبلیغ یا اشتراک نمی‌خواهد.
 
 • رپرتوار خود را با تکرار فاصله‌دار (FSRS) مرور کنید: هر موقعیت درست پیش از فراموش‌شدن دوباره می‌آید.
-• ۳۰ درس: گشایش‌های سفید و سیاه و ۸ تلهٔ معروف.
+• ۶۱ درس همراه با توضیح، از جمله ۸ تلهٔ معروف، و ۳۱۷۷ گشایش و واریانت برای جست‌وجو و یادگیری.
 • بازی‌های تمام‌شدهٔ خود را از Lichess یا Chess.com بارگذاری کنید و ببینید کجا از آمادگی‌تان خارج شدید.
 • تحلیل بازی‌های تمام‌شده با Stockfish: نمودار ارزیابی، دقت و حرکت بهتر.
 • معماهای پایگاه دادهٔ Lichess، دسته‌بندی‌شده بر اساس گشایش.

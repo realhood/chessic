@@ -11,8 +11,8 @@ shots = [
     ('1-drill.png', 'Remember your openings', 'Drill every position in your repertoire. Spaced repetition brings each one back just before you would forget it.'),
     ('2-play.png', 'Play a bot that plays like a human', 'Maia plays like a real 1100 to 1900 player. See the score and every mistake as it happens, with an optional blunder guard.'),
     ('3-review.png', 'Review your games with Stockfish', 'See the game on a graph, the same accuracy Chess.com or Lichess shows, and every mistake with the better move.'),
-    ('4-puzzle.png', 'Puzzles from your openings', '5,600+ real-game puzzles across 136 openings, plus 30 lessons and 8 famous traps to learn.'),
-    ('5-games.png', 'See where your games left your prep', 'Load your finished Lichess and Chess.com games. Your opening mistakes go straight back into review.'),
+    ('4-puzzle.png', 'Puzzles from your openings', '5,600+ real-game puzzles across 136 openings, matched to your level.'),
+    ('5-openings.png', '3,177 openings and variations', 'Search by name or moves, learn a line with arrows, then play it from memory. 61 lessons explain every move.'),
 ]
 
 STYLE = """
@@ -42,15 +42,10 @@ h1 {{ font-size: 56px; line-height: 1.05; font-weight: 800; letter-spacing: -0.0
 p {{ font-size: 24px; line-height: 1.45; color: #d9eadf; }}
 .panel {{ position: absolute; right: 110px; top: 20px; width: 386px; height: 760px; border-radius: 18px; overflow: hidden;
   box-shadow: 0 30px 70px rgb(0 0 0 / .45), 0 0 0 1px rgb(255 255 255 / .08); background: #161512; }}
-.panel {{ position: absolute; }}
 .panel > img {{ width: 100%; display: block; }}
-/* Captures predate the rename: redraw the header's brand with the current name, same size and colours as the panel. */
-.rebrand {{ position: absolute; left: 0; top: 0; width: 200px; height: 44px; background: #22201c; display: flex; align-items: center;
-  gap: 8px; padding-left: 11px; font: 700 14.4px/1 -apple-system, 'Segoe UI', sans-serif; color: #ece8e1; }}
-.rebrand img {{ width: 25px; height: 25px; }}
 </style></head><body>
 <div class="text"><div class="brand"><img src="{icon}">Chessic</div><h1>{html.escape(title)}</h1><p>{html.escape(sub)}</p></div>
-<div class="panel"><img src="{(store / 'raw' / img).as_uri()}">{'' if img.startswith('5-') else f'<div class="rebrand"><img src="{icon}">Chessic</div>'}</div>
+<div class="panel"><img src="{(store / 'raw' / img).as_uri()}"></div>
 </body></html>"""
     render(page, store / f'screenshot-{i}.png', 1280, 800)
 
@@ -73,13 +68,10 @@ p {{ font-size: 22px; line-height: 1.4; color: #d9eadf; }}
   box-shadow: 0 26px 60px rgb(0 0 0 / .45), 0 0 0 1px rgb(255 255 255 / .08); background: #161512; }}
 .panel > img {{ width: 100%; display: block; }}
 .a {{ right: 360px; }} .b {{ right: 40px; top: 86px; }}
-.rebrand {{ position: absolute; left: 0; top: 0; width: 160px; height: 34px; background: #22201c; display: flex; align-items: center;
-  gap: 6px; padding-left: 9px; font: 700 11.2px/1 -apple-system, 'Segoe UI', sans-serif; color: #ece8e1; }}
-.rebrand img {{ width: 19px; height: 19px; }}
 </style></head><body>
 <div class="text"><div class="brand"><img src="{icon}"><b>Chessic</b></div>
 <h1>The free chess opening trainer<br>for Chrome</h1><p>Drills, lessons, puzzles, a human-like bot<br>and Stockfish review. No account, no ads.</p></div>
-<div class="panel a"><img src="{(store / 'raw' / '1-drill.png').as_uri()}"><div class="rebrand"><img src="{icon}">Chessic</div></div>
+<div class="panel a"><img src="{(store / 'raw' / '1-drill.png').as_uri()}"></div>
 <div class="panel b"><img src="{(store / 'raw' / '3-review.png').as_uri()}"></div>
 </body></html>"""
 render(marquee, store / 'promo-marquee.png', 1400, 560)

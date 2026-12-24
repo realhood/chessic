@@ -1,6 +1,6 @@
-// Starter lessons. Paid packs can use this same shape: one note per move the learner makes.
+// Guided lessons: one note per move the learner makes. Openings from the library (openings.ts) have no notes.
 // `trap`: the learner springs a well-known trap; these are listed apart from the openings.
-export type Lesson = { id: string; title: string; color: 'w' | 'b'; line: string; notes: string[]; trap?: boolean };
+export type Lesson = { id: string; title: string; color: 'w' | 'b'; line: string; notes?: string[]; trap?: boolean };
 
 export const lessons: Lesson[] = [
   {
@@ -174,6 +174,147 @@ export const lessons: Lesson[] = [
       'Build a big centre with quick development.',
     ],
   },
+  {
+    id: 'ruy-exchange', title: 'Ruy Lopez Exchange', color: 'w',
+    line: '1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Bxc6 dxc6 5. O-O f6 6. d4',
+    notes: [
+      'Take the centre and open lines for your queen and bishop.',
+      'Develop with a threat: the knight attacks e5.',
+      'Pressure the knight that defends e5.',
+      'Give up the bishop to double Black’s pawns.',
+      'Castle; now Nxe5 is a real threat.',
+      'Open the centre: after the trades, your kingside pawn majority is healthier than Black’s.',
+    ],
+  },
+  {
+    id: 'four-knights', title: 'Four Knights, Spanish', color: 'w',
+    line: '1. e4 e5 2. Nf3 Nc6 3. Nc3 Nf6 4. Bb5 Bb4 5. O-O O-O 6. d3',
+    notes: [
+      'Take the centre and open lines for your queen and bishop.',
+      'Develop with a threat: the knight attacks e5.',
+      'Develop the second knight and protect e4.',
+      'Pressure the knight that defends e5.',
+      'King to safety first.',
+      'Protect e4 and free your dark-squared bishop: solid and easy to play.',
+    ],
+  },
+  {
+    id: 'scotch-gambit', title: 'Scotch Gambit', color: 'w',
+    line: '1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Bc4 Nf6 5. e5 d5 6. Bb5',
+    notes: [
+      'Take the centre and open lines for your queen and bishop.',
+      'Develop with a threat: the knight attacks e5.',
+      'Open the centre straight away.',
+      'Leave the pawn on d4 and develop: the bishop aims at f7.',
+      'Kick the knight; ...d5 is Black’s best answer.',
+      'Sidestep the attack and pin the knight on c6.',
+    ],
+  },
+  {
+    id: 'alapin', title: 'Sicilian Alapin', color: 'w',
+    line: '1. e4 c5 2. c3 Nf6 3. e5 Nd5 4. d4 cxd4 5. Nf3',
+    notes: [
+      'Take the centre and open lines for your queen and bishop.',
+      'Prepare d4, so you can recapture with a pawn.',
+      'Gain space and chase the knight.',
+      'Build the centre you prepared.',
+      'Develop first: the pawn on d4 will not run away.',
+    ],
+  },
+  {
+    id: 'smith-morra', title: 'Smith-Morra Gambit', color: 'w',
+    line: '1. e4 c5 2. d4 cxd4 3. c3 dxc3 4. Nxc3 Nc6 5. Nf3 d6 6. Bc4',
+    notes: [
+      'Take the centre and open lines for your queen and bishop.',
+      'Open the game at once.',
+      'Offer a pawn for fast development.',
+      'Recapture: you are ahead in development and own the open c- and d-files.',
+      'Develop and get ready to castle.',
+      'The bishop aims at f7. Next come O-O, Qe2 and Rd1.',
+    ],
+  },
+  {
+    id: 'french-tarrasch', title: 'French Tarrasch', color: 'w',
+    line: '1. e4 e6 2. d4 d5 3. Nd2 Nf6 4. e5 Nfd7 5. Bd3 c5 6. c3',
+    notes: [
+      'Take the centre and open lines for your queen and bishop.',
+      'Build the full centre.',
+      'Protect e4 without allowing the ...Bb4 pin.',
+      'Gain space and push the knight back.',
+      'Point the bishop at Black’s kingside.',
+      'Hold d4 with a pawn, keeping the chain strong.',
+    ],
+  },
+  {
+    id: 'caro-short', title: 'Caro-Kann Advance, Short', color: 'w',
+    line: '1. e4 c6 2. d4 d5 3. e5 Bf5 4. Nf3 e6 5. Be2',
+    notes: [
+      'Take the centre and open lines for your queen and bishop.',
+      'Build the full centre.',
+      'Gain space.',
+      'Develop calmly.',
+      'The Short System: castle next and use your extra space.',
+    ],
+  },
+  {
+    id: 'jobava-london', title: 'Jobava London', color: 'w',
+    line: '1. d4 d5 2. Nc3 Nf6 3. Bf4 e6 4. Nb5 Na6 5. e3',
+    notes: [
+      'Claim the centre with the queen’s pawn.',
+      'Develop at once: the knight has its eye on b5.',
+      'Bring the bishop out before e3 and aim at c7.',
+      'Threaten c7: Black has to make an awkward defence.',
+      'Protect d4 and open the way for your other bishop.',
+    ],
+  },
+  {
+    id: 'colle', title: 'Colle System', color: 'w',
+    line: '1. d4 d5 2. Nf3 Nf6 3. e3 e6 4. Bd3 c5 5. c3 Nc6 6. Nbd2',
+    notes: [
+      'Claim the centre with the queen’s pawn.',
+      'Develop and control e5.',
+      'Build a solid base.',
+      'The bishop points at h7.',
+      'Keep a firm pawn chain.',
+      'Prepare e4, the break the whole system is built for.',
+    ],
+  },
+  {
+    id: 'trompowsky', title: 'Trompowsky Attack', color: 'w',
+    line: '1. d4 Nf6 2. Bg5 e6 3. e4 h6 4. Bxf6 Qxf6 5. Nf3',
+    notes: [
+      'Claim the centre with the queen’s pawn.',
+      'Go for the knight at once and avoid the usual theory.',
+      'Take the whole centre.',
+      'Trade bishop for knight and pull the queen out.',
+      'Develop: you have the centre, Black has the bishop pair.',
+    ],
+  },
+  {
+    id: 'reti', title: 'Réti Opening', color: 'w',
+    line: '1. Nf3 d5 2. c4 e6 3. g3 Nf6 4. Bg2 Be7 5. O-O O-O 6. b3',
+    notes: [
+      'Develop and stop ...e5.',
+      'Hit d5 from the side.',
+      'Prepare to fianchetto your bishop.',
+      'The bishop bears down on d5 and the long diagonal.',
+      'King to safety.',
+      'The second bishop goes to b2: both control the centre from afar.',
+    ],
+  },
+  {
+    id: 'kings-indian-attack', title: 'King’s Indian Attack', color: 'w',
+    line: '1. Nf3 d5 2. g3 Nf6 3. Bg2 e6 4. O-O Be7 5. d3 O-O 6. Nbd2 c5 7. e4',
+    notes: [
+      'A flexible start that works against almost anything.',
+      'Prepare to fianchetto your bishop.',
+      'The bishop guards your king and eyes the centre.',
+      'Castle early.',
+      'Prepare e4.',
+      'Support e4 with the knight.',
+      'The key break. Next come e5 and an attack on the kingside.',
+    ],
+  },
 
   // ---- More openings for Black ----
   {
@@ -252,6 +393,221 @@ export const lessons: Lesson[] = [
       'Recapture towards the centre, opening lines for your bishops.',
       'The knight finds a good square.',
       'The Berlin endgame: no castling, but Black has the bishop pair and a very solid position.',
+    ],
+  },
+  {
+    id: 'sveshnikov', title: 'Sicilian Sveshnikov', color: 'b',
+    line: '1. e4 c5 2. Nf3 Nc6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 e5 6. Ndb5 d6',
+    notes: [
+      'Fight for d4 with a wing pawn.',
+      'Develop and add pressure on d4.',
+      'Trade a wing pawn for a centre pawn.',
+      'Develop with a threat on e4.',
+      'The Sveshnikov: chase the knight and accept a hole on d5 for active play.',
+      'Stop Nd6+. Next ...a6 pushes the knight to the edge.',
+    ],
+  },
+  {
+    id: 'accelerated-dragon', title: 'Accelerated Dragon', color: 'b',
+    line: '1. e4 c5 2. Nf3 Nc6 3. d4 cxd4 4. Nxd4 g6 5. Nc3 Bg7',
+    notes: [
+      'Fight for d4 with a wing pawn.',
+      'Develop and add pressure on d4.',
+      'Trade a wing pawn for a centre pawn.',
+      'Fianchetto without ...d6, hoping to play ...d5 in one go.',
+      'The bishop hits d4 along the long diagonal.',
+    ],
+  },
+  {
+    id: 'taimanov', title: 'Sicilian Taimanov', color: 'b',
+    line: '1. e4 c5 2. Nf3 e6 3. d4 cxd4 4. Nxd4 Nc6 5. Nc3 Qc7',
+    notes: [
+      'Fight for d4 with a wing pawn.',
+      'Open the diagonal for your dark-squared bishop and guard d5.',
+      'Trade a wing pawn for a centre pawn.',
+      'Develop and question the knight on d4.',
+      'The queen controls e5 and the c-file. Next come ...a6 and ...Nf6.',
+    ],
+  },
+  {
+    id: 'french-winawer', title: 'French Winawer', color: 'b',
+    line: '1. e4 e6 2. d4 d5 3. Nc3 Bb4 4. e5 c5 5. a3 Bxc3+ 6. bxc3 Ne7',
+    notes: [
+      'Prepare ...d5 with solid support.',
+      'Challenge the centre.',
+      'Pin the knight that protects e4.',
+      'Hit the base of White’s pawn chain.',
+      'Trade the bishop to double White’s pawns.',
+      'Develop towards f5 and keep ...Qa5 and ...Qc7 in reserve.',
+    ],
+  },
+  {
+    id: 'french-classical', title: 'French Classical', color: 'b',
+    line: '1. e4 e6 2. d4 d5 3. Nc3 Nf6 4. Bg5 Be7 5. e5 Nfd7 6. Bxe7 Qxe7',
+    notes: [
+      'Prepare ...d5 with solid support.',
+      'Challenge the centre.',
+      'Attack e4 with a natural developing move.',
+      'Break the pin.',
+      'Step back; ...c5 will hit the centre next.',
+      'Trade your passive bishop for White’s active one.',
+    ],
+  },
+  {
+    id: 'caro-advance', title: 'Caro-Kann Advance', color: 'b',
+    line: '1. e4 c6 2. d4 d5 3. e5 Bf5 4. Nf3 e6 5. Be2 c5',
+    notes: [
+      'Prepare ...d5 while keeping your c8 bishop free.',
+      'Challenge e4 straight away.',
+      'Bring the bishop out before ...e6 locks it in.',
+      'Build a solid light-squared chain.',
+      'Strike at d4, the base of White’s centre.',
+    ],
+  },
+  {
+    id: 'caro-exchange', title: 'Caro-Kann Exchange', color: 'b',
+    line: '1. e4 c6 2. d4 d5 3. exd5 cxd5 4. Bd3 Nc6 5. c3 Nf6',
+    notes: [
+      'Prepare ...d5 while keeping your c8 bishop free.',
+      'Challenge e4 straight away.',
+      'Recapture towards the centre: you get the half-open c-file.',
+      'Develop with a threat on d4.',
+      'Develop and control e4. Next ...Bg4 is easy play.',
+    ],
+  },
+  {
+    id: 'two-knights', title: 'Two Knights Defence', color: 'b',
+    line: '1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. Ng5 d5 5. exd5 Na5 6. Bb5+ c6',
+    notes: [
+      'Meet e4 with a classical stake in the centre.',
+      'Develop and defend e5.',
+      'Counterattack e4 at once.',
+      'The only good way to meet the attack on f7.',
+      'The safe choice: hit the bishop. Taking on d5 allows the Fried Liver.',
+      'Give a pawn for quick development and the initiative.',
+    ],
+  },
+  {
+    id: 'marshall', title: 'Ruy Lopez Marshall Attack', color: 'b',
+    line: '1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 O-O 8. c3 d5',
+    notes: [
+      'Meet e4 with a classical stake in the centre.',
+      'Develop and defend e5.',
+      'Ask the bishop what it wants.',
+      'Develop with a threat on e4.',
+      'Get ready to castle.',
+      'Now that e5 is threatened, chase the bishop.',
+      'Castle, hiding your plan.',
+      'The Marshall: offer the e5 pawn for a lasting attack on White’s king.',
+    ],
+  },
+  {
+    id: 'philidor', title: 'Philidor Defence', color: 'b',
+    line: '1. e4 e5 2. Nf3 d6 3. d4 Nf6 4. Nc3 Nbd7 5. Bc4 Be7',
+    notes: [
+      'Meet e4 with a classical stake in the centre.',
+      'Defend e5 with a pawn: solid, if a little passive.',
+      'Counterattack e4.',
+      'Hold e5 and keep the centre closed.',
+      'Get ready to castle. ...c6 and ...b5 give you play later.',
+    ],
+  },
+  {
+    id: 'pirc', title: 'Pirc Defence', color: 'b',
+    line: '1. e4 d6 2. d4 Nf6 3. Nc3 g6 4. Nf3 Bg7 5. Be2 O-O',
+    notes: [
+      'Let White build a centre, then attack it.',
+      'Develop with a threat on e4.',
+      'Prepare to fianchetto your bishop.',
+      'The bishop watches the centre from afar.',
+      'Castle. Next hit the centre with ...c5 or ...e5.',
+    ],
+  },
+  {
+    id: 'alekhine', title: 'Alekhine Defence', color: 'b',
+    line: '1. e4 Nf6 2. e5 Nd5 3. d4 d6 4. Nf3 Bg4 5. Be2 e6',
+    notes: [
+      'Attack e4 and dare White to advance.',
+      'Step aside: the pawn on e5 can become a target.',
+      'Chip away at the centre.',
+      'Pin the knight that defends the centre.',
+      'Open the way for your other bishop and stay solid.',
+    ],
+  },
+  {
+    id: 'against-london', title: 'Against the London System', color: 'b',
+    line: '1. d4 d5 2. Bf4 c5 3. e3 Nc6 4. Nf3 Nf6 5. c3 Qb6',
+    notes: [
+      'Meet d4 with a classical stake in the centre.',
+      'Hit d4 before White is settled.',
+      'Develop and add pressure on d4.',
+      'Develop and control e4.',
+      'Attack b2: the bishop that left c1 no longer guards it.',
+    ],
+  },
+  {
+    id: 'qga', title: 'Queen’s Gambit Accepted', color: 'b',
+    line: '1. d4 d5 2. c4 dxc4 3. Nf3 Nf6 4. e3 e6 5. Bxc4 c5',
+    notes: [
+      'Meet d4 with a classical stake in the centre.',
+      'Take the pawn; the aim is easy development, not keeping it.',
+      'Develop and stop e4.',
+      'Open the way for your bishop and prepare ...c5.',
+      'Strike at d4 before White gets a big centre.',
+    ],
+  },
+  {
+    id: 'semi-slav', title: 'Semi-Slav Defence', color: 'b',
+    line: '1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 e6 5. e3 Nbd7',
+    notes: [
+      'Meet d4 with a classical stake in the centre.',
+      'Support d5 with a pawn.',
+      'Develop and defend d5.',
+      'The Semi-Slav: a rock-solid triangle of pawns.',
+      'Support ...dxc4 and ...b5, or the ...e5 break.',
+    ],
+  },
+  {
+    id: 'queens-indian', title: 'Queen’s Indian Defence', color: 'b',
+    line: '1. d4 Nf6 2. c4 e6 3. Nf3 b6 4. g3 Ba6',
+    notes: [
+      'Control e4 without committing a pawn.',
+      'Open the diagonal for your dark-squared bishop.',
+      'Prepare to fight for e4 and the long diagonal.',
+      'Attack c4 right away and make White choose a clumsy defence.',
+    ],
+  },
+  {
+    id: 'modern-benoni', title: 'Modern Benoni', color: 'b',
+    line: '1. d4 Nf6 2. c4 c5 3. d5 e6 4. Nc3 exd5 5. cxd5 d6',
+    notes: [
+      'Control e4 without committing a pawn.',
+      'Challenge d4 from the side.',
+      'Undermine the d5 pawn.',
+      'Open the e-file and create an unbalanced game.',
+      'Stop d6. Next ...g6 and ...Bg7, with play on the queenside.',
+    ],
+  },
+  {
+    id: 'benko', title: 'Benko Gambit', color: 'b',
+    line: '1. d4 Nf6 2. c4 c5 3. d5 b5 4. cxb5 a6 5. bxa6 Bxa6',
+    notes: [
+      'Control e4 without committing a pawn.',
+      'Challenge d4 from the side.',
+      'The Benko: offer a pawn for the a- and b-files.',
+      'Offer the second one, to open the files.',
+      'Recapture: your rooks and bishops get long-lasting pressure.',
+    ],
+  },
+  {
+    id: 'leningrad-dutch', title: 'Leningrad Dutch', color: 'b',
+    line: '1. d4 f5 2. g3 Nf6 3. Bg2 g6 4. Nf3 Bg7 5. O-O O-O',
+    notes: [
+      'Take control of e4 with the f-pawn.',
+      'Develop and guard e4.',
+      'Prepare to fianchetto your bishop.',
+      'The bishop supports the ...e5 break.',
+      'Castle. Next ...d6 and then ...e5.',
     ],
   },
 

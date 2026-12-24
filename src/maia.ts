@@ -88,23 +88,3 @@ export function choose(policy: { san: string; p: number }[], rand = Math.random)
   for (let i = 0; i < policy.length; i++) if ((r -= w[i]) <= 0) return policy[i].san;
   return policy[0].san;
 }
-
-type Session = { run: (feeds: Record<string, unknown>) => Promise<Record<string, { data: ArrayLike<number> }>>; inputNames: readonly string[]; outputNames: readonly string[] };
-const sessions = new Map<MaiaLevel, Promise<Session>>();
-
-async function session(level: MaiaLevel): Promise<Session> {
-  const ort = await import('onnxruntime-web/wasm');
-  // the runtime's .wasm is packaged by Vite next to this bundle (assets/), never loaded from a CDN
-  ort.env.wasm.numThreads = 1; // the network is small; one thread avoids nested workers
-  if (!sessions.has(level)) sessions.set(level, ort.InferenceSession.create(`maia/maia-${level}.onnx`) as Promise<Session>);
-  return sessions.get(level)!;
-}
-
-export async function maiaPolicy(level: MaiaLevel, sans: string[]) {
-  const ort = await import('onnxruntime-web/wasm');
-  const s = await session(level);
-  const input = new ort.Tensor('float32', encode(sans), [1, 112, 8, 8]);
-  const out = await s.run({ [s.inputNames[0]]: input });
-  const policyName = s.outputNames.find((n) => n.includes('policy')) ?? s.outputNames[0];
-  return legalPolicy(sans, out[policyName].data);
-}

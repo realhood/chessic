@@ -14,19 +14,26 @@
     </div>
   </header>
   <nav class="tabs" role="tablist" aria-label="Sections">
-    <button role="tab" data-tab="train" aria-selected="true">Train</button>
-    <button role="tab" data-tab="play" aria-selected="false">Play</button>
-    <button role="tab" data-tab="lessons" aria-selected="false">Lessons</button>
-    <button role="tab" data-tab="puzzles" aria-selected="false">Puzzles</button>
-    <button role="tab" data-tab="games" aria-selected="false">Games</button>
-    <button role="tab" data-tab="repertoire" aria-selected="false">Repertoire</button>
+    <button role="tab" data-tab="train" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 1 2.5 5.8M4 12V7M4 12h5" /></svg>Train</button>
+    <button role="tab" data-tab="play" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" /></svg>Play</button>
+    <button role="tab" data-tab="lessons" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zM12 6.5v13" /></svg>Openings</button>
+    <button role="tab" data-tab="puzzles" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a2 2 0 0 1 4 0v1h4v4h1a2 2 0 0 1 0 4h-1v5H5v-5h1a2 2 0 0 0 0-4H5V6h4z" /></svg>Puzzles</button>
+    <button role="tab" data-tab="games" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V11M12 19V5M19 19v-6" /></svg>Games</button>
+    <button role="tab" data-tab="repertoire" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h9" /></svg>My lines</button>
   </nav>
 
   <main>
-    <div class="board-wrap"><div id="board"></div></div>
-    <div id="evalbar" class="evalbar" hidden aria-label="Engine score"><span id="eval-fill"></span><b id="eval-text"></b></div>
-    <div id="status" class="status" role="status" data-kind="info"></div>
-    <div id="panel" class="actions"></div>
+    <!-- Whatever is happening on the board; hidden while browsing, so lists and settings get the whole panel -->
+    <section id="activity" class="activity" hidden>
+      <div class="act-head">
+        <div><strong id="act-title"></strong><span id="act-opening"></span></div>
+        <button class="icon-btn" id="act-close" aria-label="Close" title="Close">✕</button>
+      </div>
+      <div class="board-wrap"><div id="board"></div></div>
+      <div id="evalbar" class="evalbar" hidden aria-label="Engine score"><span id="eval-fill"></span><b id="eval-text"></b></div>
+      <div id="status" class="status" role="status" data-kind="info"></div>
+      <div id="panel" class="actions"></div>
+    </section>
 
     <section class="tab" id="tab-train" role="tabpanel">
       <div class="card rate" id="rate-card" hidden>
@@ -41,30 +48,34 @@
         <div class="stat"><strong id="st-due">0</strong><span>Due now</span></div>
         <div class="stat"><strong id="st-learning">0</strong><span>Learning</span></div>
         <div class="stat"><strong id="st-known">0</strong><span>Known</span></div>
-        <div class="stat"><strong id="st-fixes">0</strong><span>Blunders to fix</span></div>
+        <div class="stat"><strong id="st-fixes">0</strong><span>To fix</span></div>
       </div>
-      <div class="card" id="train-empty" hidden>
-        <h2>Build your repertoire</h2>
-        <p class="hint">Start with a lesson and add its line, or paste the lines you already play.</p>
+      <button class="btn primary big-btn" id="train-start" hidden></button>
+      <div class="card" id="train-done" hidden>
+        <h2 id="train-title"></h2>
+        <p class="hint" id="next-review"></p>
         <div class="row">
-          <button class="btn primary" data-go="lessons">Browse lessons</button>
+          <button class="btn primary" data-go="lessons">Learn an opening</button>
+          <button class="btn" data-go="play">Play a game</button>
           <button class="btn" data-go="repertoire">Add my lines</button>
         </div>
       </div>
-      <p class="hint" id="next-review"></p>
     </section>
 
     <section class="tab" id="tab-play" role="tabpanel" hidden>
       <div class="card">
         <h2>Practice game</h2>
-        <label class="field">Opponent
-          <select id="play-opp"><option value="bot">The bot</option><option value="friend">A friend, on this board (take turns)</option></select>
-        </label>
-        <div class="row" id="bot-options">
-          <label class="field" style="flex:1">Play as
-            <select id="play-color"><option value="w">White</option><option value="b">Black</option><option value="r">Random</option></select>
-          </label>
-          <label class="field" style="flex:1">Bot level
+        <div class="seg" role="radiogroup" aria-label="Opponent">
+          <label><input type="radio" name="opponent" value="bot" />Against the bot</label>
+          <label><input type="radio" name="opponent" value="friend" />With a friend</label>
+        </div>
+        <div class="fields" id="bot-options">
+          <div class="seg" role="radiogroup" aria-label="Your colour">
+            <label><input type="radio" name="play-color" value="w" />White</label>
+            <label><input type="radio" name="play-color" value="r" />Random</label>
+            <label><input type="radio" name="play-color" value="b" />Black</label>
+          </div>
+          <label class="field">Bot level
             <select id="play-level">
               <optgroup label="Plays like a human (Maia)">
                 <option value="maia1100">Rated 1100</option><option value="maia1300">Rated 1300</option><option value="maia1500">Rated 1500</option>
@@ -76,20 +87,31 @@
             </select>
           </label>
         </div>
-        <label class="check" id="guard-option"><input type="checkbox" id="play-guard" checked /> Blunder guard: stop a blunder once and ask me to look again</label>
-        <label class="check"><input type="checkbox" id="play-live" checked /> Score and marks: show the evaluation and mark mistakes</label>
-        <label class="field">Show marks
+        <label class="check" id="guard-option"><input type="checkbox" id="play-guard" checked /> <span>Blunder guard<small>Stops a blunder once and asks you to look again</small></span></label>
+        <label class="check"><input type="checkbox" id="play-live" checked /> <span>Score and marks<small>Shows who is better and marks mistakes</small></span></label>
+        <label class="field" id="timing-option">Show marks
           <select id="play-timing"><option value="now">Right after the move</option><option value="next">One move later</option></select>
         </label>
-        <button class="btn primary" id="play-start">Start game</button>
+        <button class="btn primary big-btn" id="play-start">Start game</button>
         <p class="hint" id="play-hint">Positions where the guard stops you, and blunders found when you review the game, become drills in Train.</p>
       </div>
     </section>
 
     <section class="tab" id="tab-lessons" role="tabpanel" hidden>
-      <div class="card"><h2>For White</h2><ul class="items" id="lessons-w"></ul></div>
-      <div class="card"><h2>For Black</h2><ul class="items" id="lessons-b"></ul></div>
-      <div class="card"><h2>Traps and tricks</h2><p class="hint">Spring a famous trap, so you know it when it happens to you.</p><ul class="items" id="lessons-t"></ul></div>
+      <input type="search" id="opening-search" placeholder="Search by name or moves: Najdorf, e4 c5" aria-label="Search openings" autocomplete="off" spellcheck="false" />
+      <div id="search-results" hidden><p class="hint" id="search-count" role="status"></p><ul class="items" id="search-list"></ul></div>
+      <div id="browse" class="fields">
+        <h2 class="section">Guided lessons <span class="hint" id="lessons-progress"></span></h2>
+        <div class="seg" role="radiogroup" aria-label="Lessons to show">
+          <label><input type="radio" name="lessons" value="w" checked />White</label>
+          <label><input type="radio" name="lessons" value="b" />Black</label>
+          <label><input type="radio" name="lessons" value="t" />Traps</label>
+        </div>
+        <ul class="items" id="lessons-list"></ul>
+        <h2 class="section">All openings <span class="hint" id="library-count"></span></h2>
+        <div id="families" class="families"></div>
+        <p class="hint">Opening names from the Lichess openings project (public domain).</p>
+      </div>
     </section>
 
     <section class="tab" id="tab-puzzles" role="tabpanel" hidden>
@@ -119,13 +141,14 @@
 
     <section class="tab" id="tab-repertoire" role="tabpanel" hidden>
       <div class="card">
-        <label class="field">I play
-          <select id="color"><option value="w">White</option><option value="b">Black</option></select>
-        </label>
+        <div class="seg" role="radiogroup" aria-label="Lines for">
+          <label><input type="radio" name="rep-color" value="w" />As White</label>
+          <label><input type="radio" name="rep-color" value="b" />As Black</label>
+        </div>
         <label class="field" for="lines">Lines, one per row</label>
         <textarea id="lines" rows="9" spellcheck="false" placeholder="1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4"></textarea>
         <p id="error" class="error" role="alert"></p>
-        <div class="row"><button class="btn primary" id="save">Save repertoire</button><span class="hint" id="rep-count"></span></div>
+        <div class="row"><button class="btn primary" id="save">Save my lines</button><span class="hint" id="rep-count"></span></div>
       </div>
       <div class="card">
         <h2>Board</h2>

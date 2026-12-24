@@ -22,9 +22,11 @@ TRAIN YOUR REPERTOIRE
 • A badge shows how many positions are due, and a daily reminder keeps you on track.
 
 LEARN OPENINGS
-• 30 lessons: 10 openings for White, 12 for Black and 8 famous traps, from the Italian, Ruy Lopez and London to the
+• 61 guided lessons: 22 openings for White, 31 for Black and 8 famous traps, from the Italian, Ruy Lopez and London to the
   Najdorf, Caro-Kann, Grünfeld and Berlin, plus Legal's Mate, the Fried Liver and the Lasker Trap.
-• A short explanation after every move, and one click adds the line to your repertoire.
+• A short explanation after every move, then play the line from memory. One click adds it to your lines.
+• Search 3,177 named openings and variations by name or moves, and play any of them out against the bot.
+• See the opening's name as you play.
 
 CHECK YOUR REAL GAMES
 • Enter your Lichess or Chess.com username to load your finished games.

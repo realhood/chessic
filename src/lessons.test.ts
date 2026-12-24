@@ -5,12 +5,12 @@ import { lessons } from './lessons.ts';
 import { parseLines } from './repertoire.ts';
 
 test('every lesson is legal and has one note per learner move', () => {
-  assert.equal(lessons.length, 30);
-  assert.equal(new Set(lessons.map((l) => l.id)).size, 30);
+  assert.equal(lessons.length, 61);
+  assert.equal(new Set(lessons.map((l) => l.id)).size, 61);
   for (const l of lessons) {
     const plies = parseLines(l.line)[0]; // throws on an illegal move
     const mine = plies.filter((p) => p.turn === l.color).length;
-    assert.equal(l.notes.length, mine, l.id);
+    assert.equal(l.notes?.length, mine, l.id);
     assert.equal(plies.at(-1)!.turn, l.color, `${l.id} should end on the learner's move`);
   }
 });
@@ -26,9 +26,9 @@ test('lines ending in # really are checkmate, and checks really are checks', () 
   }
 });
 
-test('lesson mix: 10 openings for White, 12 for Black and 8 traps', () => {
+test('lesson mix: 22 openings for White, 31 for Black and 8 traps', () => {
   const openings = lessons.filter((l) => !l.trap);
-  assert.equal(openings.filter((l) => l.color === 'w').length, 10);
-  assert.equal(openings.filter((l) => l.color === 'b').length, 12);
+  assert.equal(openings.filter((l) => l.color === 'w').length, 22);
+  assert.equal(openings.filter((l) => l.color === 'b').length, 31);
   assert.equal(lessons.filter((l) => l.trap).length, 8);
 });

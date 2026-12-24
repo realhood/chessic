@@ -31,12 +31,16 @@
 ## Features
 
 - **Repertoire drills** with spaced repetition (FSRS): every position where it's your move comes back just before you'd forget it.
-- **30 lessons**: 10 openings for White, 12 for Black and 8 famous traps, with an explanation after every move.
+- **61 guided lessons**: 22 openings for White, 31 for Black and 8 famous traps, with an explanation after every move.
+  Follow the arrows once, then play the line from memory.
+- **3,177 openings and variations** to search by name or moves, learn from either side, add to your lines or play out against
+  the bot. The opening's name shows on the board as you play.
 - **Puzzles by opening**: 5,600+ real-game puzzles from the Lichess database across 136 openings, with an adaptive rating.
 - **Practice games** against Maia, a bot that plays like a 1100–1900 human, or Stockfish, with an optional blunder guard,
   live score and move marks. Friend mode lets two players take turns on one board.
 - **Game review** of your finished Lichess and Chess.com games: evaluation graph, the site's own accuracy plus Chessic's,
   every mistake with the better move, and arrow-key navigation. Your blunders become drills.
+- **Light on your computer**: engines start when needed and shut down after a minute unused.
 - **Private by design**: no account, no server, no ads. It never reads or changes the websites you visit.
 
 ## Screenshots
@@ -51,7 +55,7 @@
     <td><img src="store/screenshot-4.png" alt="Puzzle from the Sicilian Defense"></td>
   </tr>
   <tr>
-    <td colspan="2" align="center"><img src="store/screenshot-5.png" width="50%" alt="Recent games checked against your repertoire"></td>
+    <td colspan="2" align="center"><img src="store/screenshot-5.png" width="50%" alt="Openings library: search 3,177 openings and variations"></td>
   </tr>
 </table>
 
@@ -77,12 +81,14 @@ Open it with the toolbar icon or Alt+Shift+O.
 
 ## How it works
 
-The panel has five tabs (Train, Lessons, Puzzles, My games, Repertoire) under a header showing how many positions are due
-and your puzzle rating. The board uses the standard Lichess pieces, shows coordinates and legal-move dots, highlights a king in check,
-and comes in brown, green or blue (Repertoire tab).
+The panel has six tabs (Train, Play, Openings, Puzzles, Games, My lines) under a header showing how many positions are due
+and your puzzle rating. The board appears when something is on it and belongs to the tab that started it, so other tabs can be
+browsed without ending a game. The board uses the standard Lichess pieces, shows coordinates and legal-move dots, highlights a king in check,
+and comes in brown, green or blue (My lines tab).
 
 
-- Repertoire: one line of moves per row (`1. e4 e5 2. Nf3 Nc6`). Every position where it's your turn becomes a card.
+- Repertoire: one line of moves per row (`1. e4 e5 2. Nf3 Nc6`). White and Black have their own lines. Every position where it's your turn becomes a card;
+  where two of your lines part, either move counts as known and the panel asks for the one that is due.
 - Drill: the panel shows the most overdue card. A correct move comes back after 10 minutes, then days, then ever longer gaps,
   as FSRS predicts you would start to forget it. A miss shows the right move as an arrow and brings the card back in 10 minutes.
   Progress saved by the older SM-2 version is converted on load.
@@ -90,11 +96,16 @@ and comes in brown, green or blue (Repertoire tab).
   Each game shows where it left your prep. If you played the wrong move, that position goes back into review (once per game).
   If your opponent played something your prep doesn't cover, **Add this line** puts the line in your repertoire so you can add your reply.
   Both sites' public APIs allow requests from the extension, so it needs no extra permissions.
-- Lessons: 30 lessons: 10 openings for White, 12 for Black, and 8 famous traps (Legal's Mate, Fried Liver, Halosar,
+- Lessons: 61 guided lessons: 22 openings for White, 31 for Black, and 8 famous traps (Legal's Mate, Fried Liver, Halosar,
   Blackburne Shilling, Englund, Lasker, Noah's Ark, and stopping Scholar's Mate). The panel plays the opponent's moves and you find yours,
   with a short explanation after each one. Finish one and add its line to your repertoire. Lessons live in `src/lessons.ts`,
-  one line plus one note per learner move. Paid packs can use the same format.
-- Game review: **Review** on any game in My games runs Stockfish 19 (lite, single-threaded WASM) on every position.
+  one line plus one note per learner move.
+- Openings library: `public/openings.json` holds the 3,865 named lines of [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings)
+  (CC0; rebuild with `npm run openings`). Each is stored with a hash of its final position, so names are found whatever the move order.
+- Resources: games use one single-threaded Stockfish for both the bot and the score, because at depth 12 more threads cost about
+  five times the memory and answer no faster. Only a full game review uses several cores, and it frees them when done.
+  Maia runs in its own worker. WebAssembly memory never shrinks, so unused workers are closed after a minute.
+- Game review: **Review** on any game in My games runs Stockfish 19 (lite, multi-threaded WASM) on every position.
   It shows each side's accuracy and every inaccuracy (?!), mistake (?) and blunder (??). An evaluation graph shows the whole game; click it to jump to any move. Keyboard, as on Chess.com and Lichess:
   ← → step through moves, ↑ or Home for the first move, ↓ or End for the last. Click a marked move to see the move played
   (red arrow) and the engine's choice (green). Move labels use Lichess's thresholds, and accuracy is a port of Lichess's

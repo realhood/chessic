@@ -13,7 +13,9 @@ import { lessons, type Lesson } from './lessons.ts';
 import { blunderCards, judge, moveLoss, reviewGame, winPct, type Eval, type Judgement, type MoveReview } from './review.ts';
 import { createEngine } from './engine.ts';
 import { newRating, pickPuzzle, type PuzzleSet } from './puzzles.ts';
-import { choose, maiaPolicy, type MaiaLevel } from './maia.ts';
+import { choose, type MaiaLevel } from './maia.ts';
+import { maiaPolicy } from './maia-client.ts';
+import { hash, listing, nameIndex, ownerOf, searchOpenings, type Book, type Opening } from './openings.ts';
 import { REVIEW_URL, shouldAskForRating } from './rating.ts';
 
 type Color = 'w' | 'b';
@@ -21,7 +23,8 @@ type Board = 'brown' | 'green' | 'blue';
 type Kind = 'info' | 'good' | 'bad' | 'busy';
 type Level = 'easy' | 'medium' | 'hard' | 'max' | `maia${MaiaLevel}`;
 type State = {
-  color: Color; text: string; cards: Card[]; lichess: string; chesscom: string; seen: string[];
+  color: Color; lines: Record<Color, string>; cards: Card[]; // color: the side shown in My lines
+  lichess: string; chesscom: string; seen: string[];
   puzzleRating: number; puzzlesSeen: string[]; puzzleFamily: string; lessonsDone: string[]; board: Board;
   fixes: Card[]; goodMoments: number; ratingAnswered: boolean;
   play: { opponent: 'bot' | 'friend'; color: Color | 'r'; level: Level; guard: boolean; live: boolean; timing: 'now' | 'next' };
@@ -29,21 +32,31 @@ type State = {
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const statusEl = $('status');
-const colorEl = $<HTMLSelectElement>('color');
 const linesEl = $<HTMLTextAreaElement>('lines');
 const errorEl = $('error');
 const panel = $('panel');
+
+// A group of radio buttons, used like a select.
+const radio = (name: string) => {
+  const all = () => [...document.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`)];
+  return {
+    get value() { return all().find((i) => i.checked)!.value; },
+    set value(v: string) { for (const i of all()) i.checked = i.value === v; },
+    onchange(fn: () => void) { for (const i of all()) i.onchange = fn; },
+  };
+};
 
 // Falls back to localStorage so the panel also runs under `npm run dev`.
 const store = globalThis.chrome?.storage?.local;
 async function load(): Promise<State> {
   const saved = store ? (await store.get('state')).state : JSON.parse(localStorage.getItem('state') ?? 'null');
   const s: State = {
-    color: 'w', text: '', cards: [], lichess: '', chesscom: '', seen: [],
+    color: 'w', lines: { w: '', b: '' }, cards: [], lichess: '', chesscom: '', seen: [],
     puzzleRating: 1500, puzzlesSeen: [], puzzleFamily: '', lessonsDone: [], board: 'brown',
     fixes: [], goodMoments: 0, ratingAnswered: false, ...saved,
     play: { opponent: 'bot', color: 'w', level: 'maia1300', guard: true, live: true, timing: 'now', ...saved?.play },
   };
+  if (saved && !saved.lines) s.lines[s.color] = saved.text ?? ''; // saved when a repertoire had one colour
   return { ...s, cards: s.cards.map(migrate) }; // progress saved before FSRS
 }
 function save() {
@@ -56,8 +69,6 @@ const ground = Chessground(boardEl, { coordinates: true, animation: { duration: 
 new ResizeObserver(() => requestAnimationFrame(() => ground.redrawAll())).observe(boardEl);
 
 let state = await load();
-colorEl.value = state.color;
-linesEl.value = state.text;
 
 const side = (c: Color) => (c === 'w' ? 'white' : 'black');
 const colorName = (c: Color) => (c === 'w' ? 'White' : 'Black');
@@ -74,16 +85,32 @@ const say = (text: string, kind: Kind = 'info') => {
 
 // ---- Tabs, stats and board theme ----
 
+// The board belongs to the tab that started the activity. Other tabs can be browsed without ending it.
+let tab = 'train';
+let home = 'train';
+let active = false;
+let scroll = 0; // where the list was when the activity started
+
 const tabs = [...document.querySelectorAll<HTMLButtonElement>('[role=tab]')];
+function sync() {
+  const on = active && tab === home;
+  $('activity').hidden = !on;
+  if (on) ground.redrawAll(); // chessground remembers where the board was, and it moved
+  for (const s of document.querySelectorAll<HTMLElement>('.tab')) s.hidden = s.id !== `tab-${tab}` || (on && mode !== 'drill');
+  refreshStats();
+}
 function openTab(name: string) {
+  tab = name;
   for (const t of tabs) t.setAttribute('aria-selected', String(t.dataset.tab === name));
-  for (const s of document.querySelectorAll<HTMLElement>('.tab')) s.hidden = s.id !== `tab-${name}`;
+  sync();
+  scrollTo(0, 0);
   if (name === 'puzzles') loadPuzzles().catch(() => say('Could not load puzzles.', 'bad'));
+  if (name === 'lessons') renderLibrary();
 }
 for (const t of tabs) {
   t.onclick = () => {
     openTab(t.dataset.tab!);
-    if (t.dataset.tab === 'train' && mode !== 'drill') show();
+    if (tab === 'train' && !active) show();
   };
 }
 for (const b of document.querySelectorAll<HTMLButtonElement>('[data-go]')) b.onclick = () => openTab(b.dataset.go!);
@@ -101,11 +128,17 @@ function refreshStats() {
   pill.classList.toggle('hot', due > 0);
   $('rating-pill').textContent = `Puzzles ${state.puzzleRating}`;
   $('puzzle-rating').textContent = String(state.puzzleRating);
-  $('train-empty').hidden = allCards().length > 0;
+  const drilling = active && mode === 'drill';
+  $('train-start').hidden = drilling || !due;
+  $('train-start').textContent = `Review ${due} position${due === 1 ? '' : 's'}`;
+  $('train-done').hidden = due > 0;
+  $('train-title').textContent = allCards().length ? 'All caught up' : 'Start with an opening';
   $('rate-card').hidden = !shouldAskForRating(state.goodMoments, state.ratingAnswered);
   $('rep-count').textContent = state.cards.length ? `${state.cards.length} positions to practise` : '';
   const upcoming = allCards().filter((c) => c.due > now).map((c) => c.due);
-  $('next-review').textContent = !due && upcoming.length ? `Next review: ${new Date(Math.min(...upcoming)).toLocaleString()}` : '';
+  $('next-review').textContent = upcoming.length
+    ? `Next review: ${new Date(Math.min(...upcoming)).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}`
+    : 'Learn one and add its line, or paste the lines you already play. Chessic then brings each move back just before you forget it.';
 }
 
 function setBoard(b: Board) {
@@ -123,7 +156,7 @@ setBoard(state.board);
 
 // Review shortcuts work anywhere in the panel, except while typing in a field or using a modifier.
 document.addEventListener('keydown', (e) => {
-  if (!reviewNav || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (!reviewNav || $('activity').hidden || e.altKey || e.ctrlKey || e.metaKey) return;
   const t = e.target as HTMLElement;
   if (t.closest('input, textarea, select, [contenteditable]')) return;
   if (reviewNav(e.key)) e.preventDefault(); // stop the arrows from scrolling the panel
@@ -134,27 +167,60 @@ document.addEventListener('keydown', (e) => {
 // Each mode bumps the session, so timers and analysis left over from another mode do nothing.
 let session = 0;
 let mode: 'drill' | 'lesson' | 'review' | 'puzzle' | 'play' = 'drill';
-let engine: ReturnType<typeof createEngine> | undefined; // full strength: review and blunder guard
-let bot: ReturnType<typeof createEngine> | undefined;
-let botLevel: Level | undefined;
+const engine = createEngine(); // games: the bot, the score and the blunder guard
+const analyst = createEngine(true); // full game review, on several cores
 let reviewing = false;
 let reviewNav: ((key: string) => boolean) | undefined; // keyboard handler of the review on screen
-function enter(next: typeof mode) {
+
+// Ends whatever is on the board.
+function reset() {
   session++;
-  mode = next;
+  active = false;
   reviewNav = undefined;
-  if (reviewing) {
-    engine?.stop(); // abandon a running analysis
-    engine = undefined;
-    reviewing = false;
-  }
+  if (reviewing) analyst.stop(); // abandon a running analysis
+  reviewing = false;
   panel.replaceChildren();
   document.querySelector('.promo')?.remove(); // an unanswered promotion choice belongs to the old mode
   $('evalbar').hidden = true;
-  if (next !== 'drill') panel.append(button('Back to training', () => (openTab('train'), show())));
+  $('act-opening').textContent = '';
   ground.setAutoShapes([]);
   ground.set({ movable: { color: undefined } });
 }
+function enter(next: typeof mode, title: string) {
+  if (!active) scroll = scrollY;
+  reset();
+  mode = next;
+  active = true;
+  home = next === 'drill' ? 'train' : tab;
+  $('act-title').textContent = title;
+  sync();
+  if (tab === home) scrollTo(0, 0);
+}
+function close() {
+  reset();
+  sync();
+  scrollTo(0, scroll);
+}
+$('act-close').onclick = close;
+
+// Names the opening on the board; a position without a name keeps the last one.
+let names: Map<string, string> | undefined;
+let openings: Opening[] = [];
+let book: Promise<Book> | undefined;
+const loadBook = () =>
+  (book ??= fetch('openings.json')
+    .then((r) => r.json())
+    .then((b: Book) => {
+      names = nameIndex(b);
+      openings = listing(b);
+      return b;
+    }));
+loadBook().catch(() => (book = undefined)); // tried again when the library opens
+const showOpening = (...fens: string[]) => {
+  const name = fens.map((f) => names?.get(hash(f))).findLast(Boolean);
+  if (name) $('act-opening').textContent = name === $('act-title').textContent ? '' : name;
+};
+
 const later = (fn: () => void, ms: number) => {
   const s = session;
   setTimeout(() => s === session && fn(), ms);
@@ -171,6 +237,7 @@ function dests(chess: Chess) {
 
 // Shows a position, highlighting the last move and a king in check.
 function place(chess: Chess, last?: { from: string; to: string }) {
+  if (mode !== 'puzzle') showOpening(chess.fen());
   ground.set({
     fen: chess.fen(),
     turnColor: side(chess.turn()),
@@ -249,35 +316,59 @@ function addFixes(cards: Card[]) {
 }
 
 function show() {
-  enter('drill');
-  refreshStats();
-  const card = nextDue(allCards());
-  ground.set({ orientation: side(state.color), lastMove: undefined, check: false });
+  const cards = allCards();
+  const card = nextDue(cards);
   if (!card) {
-    ground.set({ fen: 'start' });
-    say(allCards().length ? 'All caught up. Come back when the next review is due.' : 'Add your repertoire or start a lesson to begin.', 'good');
-    return;
+    if (active && mode === 'drill') reset();
+    return sync();
   }
+  enter('drill', `Review · ${cards.filter((c) => c.due <= Date.now()).length} left`);
   const chess = new Chess(card.fen);
   const isFix = state.fixes.some((c) => c.id === card.id);
-  ground.set({ orientation: side(chess.turn()) });
+  const drill = () =>
+    ask(chess, (san) => {
+      const correct = san === card.san;
+      // Two lines can part here (Najdorf or Dragon): the other one is not a mistake.
+      if (!correct && !isFix && state.cards.some((c) => c.san === san && key(c.fen) === key(card.fen))) {
+        say(`${san} is in your lines too. Now find your other move here.`);
+        ground.set({ lastMove: undefined });
+        place(chess);
+        return drill();
+      }
+      regrade(card.id, correct);
+      if (correct) {
+        say(`Correct: ${card.san}`, 'good');
+        later(show, 600);
+      } else {
+        say(`Not quite. ${isFix ? 'The best move' : 'Your move'} here is ${card.san}.`, 'bad');
+        ground.set({ fen: card.fen });
+        ground.setAutoShapes([arrow(card.fen, card.san)]);
+        later(show, 2000);
+      }
+    });
+  ground.set({ orientation: side(chess.turn()), lastMove: undefined });
   // shortcut: a fix accepts only the engine's best move, even where another move also wins; add engine checking if that annoys
-  say(isFix ? `Fix a past blunder: find the best move for ${colorName(chess.turn())}.` : `Your move as ${colorName(state.color)}: play your repertoire move.`);
-  ask(chess, (san) => {
-    const correct = san === card.san;
-    regrade(card.id, correct);
-    if (correct) {
-      say(`Correct: ${card.san}`, 'good');
-      later(show, 600);
-    } else {
-      say(`Not quite. ${isFix ? 'The best move' : 'Your move'} here is ${card.san}.`, 'bad');
-      ground.set({ fen: card.fen });
-      ground.setAutoShapes([arrow(card.fen, card.san)]);
-      later(show, 2000);
-    }
-  });
+  say(isFix ? `Fix a past blunder: find the best move for ${colorName(chess.turn())}.` : `Your move as ${colorName(chess.turn())}: play the move from your lines.`);
+  drill();
 }
+$('train-start').onclick = show;
 
+// The My lines editor: one text per colour, kept while switching between them.
+const repColor = radio('rep-color');
+const drafts = { ...state.lines };
+let editing = state.color;
+repColor.value = editing;
+linesEl.value = drafts[editing];
+function edit(color: Color) {
+  drafts[editing] = linesEl.value;
+  editing = color;
+  repColor.value = color;
+  linesEl.value = drafts[color];
+  errorEl.textContent = '';
+}
+repColor.onchange(() => edit(repColor.value as Color));
+
+const turnOf = (fen: string) => fen.split(' ')[1] as Color;
 function setRepertoire(color: Color, text: string): string | undefined {
   let cards: Card[];
   try {
@@ -286,10 +377,15 @@ function setRepertoire(color: Color, text: string): string | undefined {
     return (e as Error).message;
   }
   const old = new Map(state.cards.map((c) => [c.id, c]));
-  // keep progress on cards that survived the edit
-  state = { ...state, color, text, cards: cards.map((c) => old.get(c.id) ?? c) };
-  colorEl.value = color;
-  linesEl.value = text;
+  state = {
+    ...state,
+    color,
+    lines: { ...state.lines, [color]: text },
+    // keep progress on cards that survived the edit, and the other colour's cards
+    cards: [...state.cards.filter((c) => turnOf(c.fen) !== color), ...cards.map((c) => old.get(c.id) ?? c)],
+  };
+  drafts[color] = text;
+  if (editing === color) linesEl.value = text;
   save();
 }
 
@@ -303,36 +399,89 @@ $('rate-yes').addEventListener('click', answerRating);
 $('rate-no').addEventListener('click', answerRating);
 
 $('save').addEventListener('click', () => {
-  errorEl.textContent = setRepertoire(colorEl.value as Color, linesEl.value) ?? '';
-  if (!errorEl.textContent) {
-    openTab('train');
-    show();
+  drafts[editing] = linesEl.value;
+  const shown = editing;
+  for (const c of [shown === 'w' ? 'b' : 'w', shown] as Color[]) {
+    if (drafts[c] === state.lines[c]) continue;
+    const error = setRepertoire(c, drafts[c]);
+    if (!error) continue;
+    edit(c);
+    errorEl.textContent = error;
+    return;
   }
+  openTab('train');
+  show();
 });
 
 // ---- Lessons ----
 
+const item = (title: string, line: string, id: string, onclick: () => void) =>
+  el('li', {}, el('button', { className: 'item', onclick },
+    el('b', {}, title, el('span', { className: 'done', textContent: state.lessonsDone.includes(id) ? '✓ Done' : '' })),
+    el('small', { textContent: line }),
+  ));
+const lessonFilter = radio('lessons');
 function renderLessons() {
-  const item = (l: Lesson) =>
-    el('li', {}, el('button', { className: 'item', onclick: () => runLesson(l) },
-      el('b', {}, l.trap ? `${l.title} (${colorName(l.color)})` : l.title,
-        el('span', { className: 'done', textContent: state.lessonsDone.includes(l.id) ? '✓ Done' : '' })),
-      el('small', { textContent: l.line }),
-    ));
-  for (const c of ['w', 'b'] as const) $(`lessons-${c}`).replaceChildren(...lessons.filter((l) => !l.trap && l.color === c).map(item));
-  $('lessons-t').replaceChildren(...lessons.filter((l) => l.trap).map(item));
+  const shown = lessons.filter((l) => (lessonFilter.value === 't' ? l.trap : !l.trap && l.color === lessonFilter.value));
+  $('lessons-list').replaceChildren(...shown.map((l) => item(l.trap ? `${l.title} (${colorName(l.color)})` : l.title, l.line, l.id, () => runLesson(l))));
+  $('lessons-progress').textContent = `${lessons.filter((l) => state.lessonsDone.includes(l.id)).length} of ${lessons.length} done`;
 }
+lessonFilter.onchange(renderLessons);
 renderLessons();
 
-function runLesson(lesson: Lesson) {
-  enter('lesson');
+// Any opening in the library runs as a lesson without notes.
+const toLesson = (b: Book, o: Opening): Lesson => ({ id: `lib:${o.name}`, title: o.name, color: ownerOf(b, o.family), line: toLine(o.sans) });
+const openingItem = (b: Book, o: Opening, title = o.name) => {
+  const l = toLesson(b, o);
+  // long variations of one family start alike, so show how this one ends
+  const from = o.sans.length > 8 ? (o.sans.length - 5) & ~1 : 0;
+  const tail = o.sans.slice(from).map((s, i) => (i % 2 ? s : `${(from + i) / 2 + 1}. ${s}`)).join(' ');
+  return item(title, from ? `… ${tail}` : l.line, l.id, () => runLesson(l));
+};
+async function renderLibrary() {
+  const box = $('families');
+  if (box.childElementCount) return;
+  let b: Book;
+  try {
+    b = await loadBook();
+  } catch {
+    book = undefined;
+    return void ($('library-count').textContent = 'Could not load. Open this tab again.');
+  }
+  if (box.childElementCount) return; // opened twice while loading
+  const families = Map.groupBy(openings, (o) => o.family);
+  $('library-count').textContent = `${openings.length.toLocaleString()} names`;
+  box.replaceChildren(...[...families].sort((x, y) => y[1].length - x[1].length).map(([family, os]) => {
+    const list = el('ul', { className: 'items' });
+    const d = el('details', { className: 'family' }, el('summary', {}, family, el('span', { textContent: String(os.length) })), list);
+    // the rows exist only while the family is open
+    d.ontoggle = () => list.replaceChildren(...(d.open ? os.map((o) => openingItem(b, o, o.variation || 'Main line')) : []));
+    return d;
+  }));
+}
+const searchEl = $<HTMLInputElement>('opening-search');
+searchEl.oninput = async () => {
+  const b = await loadBook();
+  const found = searchOpenings(openings, searchEl.value);
+  const searching = !!searchEl.value.trim();
+  $('browse').hidden = searching;
+  $('search-results').hidden = !searching;
+  $('search-count').textContent = found.length ? `${found.length === 60 ? 'First 60' : found.length} matching` : 'No opening matches. Try a shorter word, or moves like e4 c5.';
+  $('search-list').replaceChildren(...found.map((o) => openingItem(b, o)));
+};
+
+// First pass: follow the arrows and read why. Then the same line from memory.
+function runLesson(lesson: Lesson, recall = false) {
+  enter('lesson', lesson.title);
   const sans = parseLines(lesson.line)[0].map((p) => p.san);
   const chess = new Chess();
   let i = 0;
   let note = 0;
   let misses = 0;
   ground.set({ orientation: side(lesson.color), fen: 'start', lastMove: undefined, check: false });
-  say(`${lesson.title}: play the ${colorName(lesson.color)} moves.`);
+  say(recall ? `From memory: play the ${colorName(lesson.color)} moves.` : `You play ${colorName(lesson.color)}. Follow the arrows.`);
+  const other: Color = lesson.color === 'w' ? 'b' : 'w';
+  if (!lesson.notes && sans.length > 1) panel.append(button(`Learn it as ${colorName(other)}`, () => runLesson({ ...lesson, color: other }, recall), 'btn small'));
   const play = (san: string) => {
     const m = chess.move(san);
     i++;
@@ -341,38 +490,43 @@ function runLesson(lesson: Lesson) {
   const step = () => {
     if (i === sans.length) return finish();
     if (chess.turn() !== lesson.color) return later(() => (play(sans[i]), step()), 500);
+    if (!recall) ground.setAutoShapes([arrow(chess.fen(), sans[i])]);
     ask(chess, (san) => {
       if (san === sans[i]) {
         play(san);
         misses = 0;
         ground.setAutoShapes([]);
-        say(`${san}: ${lesson.notes[note++]}`, 'good');
+        say(lesson.notes ? `${san}: ${lesson.notes[note++]}` : `${san}. Good.`, 'good');
       } else {
         misses++;
-        place(chess);
-        say(misses > 1 ? 'Hint: follow the arrow.' : `${san} isn't the move in this lesson. Try again.`, 'bad');
+        ground.set({ lastMove: undefined });
+        place(chess, chess.history({ verbose: true }).at(-1)); // not the rejected move
+        say(misses > 1 || !recall ? 'Follow the arrow.' : `${san} isn't the move in this line. Try again.`, 'bad');
         if (misses > 1) ground.setAutoShapes([arrow(chess.fen(), sans[i])]);
       }
       step();
     });
   };
   const finish = () => {
-    say(`${statusEl.textContent} Lesson complete!`, 'good');
+    say(recall ? 'You know this line. Add it to your lines to keep it.' : `${statusEl.textContent} Now try it from memory.`, 'good');
     state = { ...state, lessonsDone: [...new Set([...state.lessonsDone, lesson.id])], goodMoments: state.goodMoments + 3 };
     save();
     renderLessons();
-    if (lesson.color !== state.color && state.cards.length) {
-      panel.append(el('span', { className: 'hint', textContent: `Your repertoire is for ${colorName(state.color)}, so this line can't be added.` }));
-      return;
+    const again = button('Try from memory', () => runLesson(lesson, true), recall ? 'btn' : 'btn primary');
+    const add = button('Add to my lines', () => {
+      const text = state.lines[lesson.color];
+      setRepertoire(lesson.color, text.split('\n').includes(lesson.line) ? text : `${text.trimEnd()}\n${lesson.line}`.trimStart());
+      add.textContent = 'Added ✓';
+      add.disabled = true;
+    }, recall ? 'btn primary' : 'btn');
+    panel.replaceChildren(again, add, button('Play it against the bot', () => runPlay(sans, lesson.color)));
+    const deeper = openings.filter((o) => o.sans.length > sans.length && sans.every((s, k) => o.sans[k] === s)).sort((x, y) => x.sans.length - y.sans.length);
+    if (deeper.length) {
+      loadBook().then((b) => panel.append(
+        el('h2', { className: 'section', textContent: `Go deeper: ${deeper.length} variation${deeper.length === 1 ? '' : 's'} from here` }),
+        el('ul', { className: 'items' }, ...deeper.slice(0, 8).map((o) => openingItem(b, o))),
+      ));
     }
-    panel.append(
-      button('Add to my repertoire', () => {
-        const text = state.text.includes(lesson.line) ? state.text : `${state.text.trimEnd()}\n${lesson.line}`.trimStart();
-        errorEl.textContent = setRepertoire(lesson.color, text) ?? '';
-        openTab('train');
-        show();
-      }, 'btn primary'),
-    );
   };
   step();
 }
@@ -406,7 +560,7 @@ const uci = (u: string) => ({ from: u.slice(0, 2), to: u.slice(2, 4), promotion:
 function runPuzzle(family: string) {
   const row = pickPuzzle(puzzleSet![family] ?? [], state.puzzleRating, new Set(state.puzzlesSeen));
   if (!row) return;
-  enter('puzzle');
+  enter('puzzle', `Puzzles · ${familyName(family)}`);
   const [id, fen, line, rating, themes] = row;
   const moves = line.split(' ');
   const chess = new Chess(fen);
@@ -414,7 +568,7 @@ function runPuzzle(family: string) {
   let i = 0;
   ground.set({ orientation: side(me), lastMove: undefined });
   place(chess);
-  say(`${familyName(family)} · rated ${rating}. ${colorName(me)} to play: find the best move.`);
+  say(`Rated ${rating}. ${colorName(me)} to play: find the best move.`);
   const done = (won: boolean, text: string) => {
     const before = state.puzzleRating;
     state.puzzleRating = newRating(before, rating, won);
@@ -454,27 +608,28 @@ function runPuzzle(family: string) {
 const marks = { inaccuracy: '?!', mistake: '?', blunder: '??' };
 
 async function runReview(game: Game, color: Color, opponent: string, meLabel = 'Your accuracy') {
-  enter('review');
+  enter('review', `Game vs ${opponent}`);
   const mine = session;
   reviewing = true;
-  engine ??= createEngine(undefined, true);
   ground.set({ orientation: side(color), fen: 'start', lastMove: undefined, check: false });
   let r;
   try {
     r = await reviewGame(
       game.sans,
       // up to 0.3 s per position: with all cores that searches about 9x more than the single-threaded build
-      (fen) => engine!.evaluate(fen, 22, 300),
-      (done, total) => say(`Analysing your game vs ${opponent}: ${Math.round((done / total) * 100)}%${engine?.threads ? '' : ' (single core)'}`, 'busy'),
+      (fen) => analyst.evaluate(fen, { depth: 22, movetime: 300 }),
+      (done, total) => say(`Analysing your game vs ${opponent}: ${Math.round((done / total) * 100)}%${analyst.threads ? '' : ' (single core)'}`, 'busy'),
     );
   } catch (e) {
     if (mine === session) {
-      engine = undefined;
       say(`Review failed: ${(e as Error).message}. Try again, or reload the extension.`, 'bad');
     }
     return;
   } finally {
-    if (mine === session) reviewing = false;
+    if (mine === session) {
+      reviewing = false;
+      analyst.stop(); // it holds about 500 MB on several cores, so give it back at once
+    }
   }
   if (!r || mine !== session) return;
   const other: Color = color === 'w' ? 'b' : 'w';
@@ -498,6 +653,8 @@ async function runReview(game: Game, color: Color, opponent: string, meLabel = '
     current = ply;
     const m = review.moves[ply];
     graph.select(ply);
+    $('act-opening').textContent = '';
+    showOpening(...review.moves.slice(0, ply + 1).map((r) => r.fen)); // stepping back must also step the name back
     for (const [p, b] of buttons) b.setAttribute('aria-pressed', String(p === ply));
     ground.set({ lastMove: undefined });
     if (m.judgement) {
@@ -592,36 +749,38 @@ const levels: Record<'easy' | 'medium' | 'hard' | 'max', { skill: number; depth:
   hard: { skill: 12, depth: 9 },
   max: { skill: 20, depth: 12 },
 };
-const playOppEl = $<HTMLSelectElement>('play-opp');
-const playColorEl = $<HTMLSelectElement>('play-color');
+const playOpp = radio('opponent');
+const playColor = radio('play-color');
 const playLevelEl = $<HTMLSelectElement>('play-level');
 const playGuardEl = $<HTMLInputElement>('play-guard');
 const playLiveEl = $<HTMLInputElement>('play-live');
 const playTimingEl = $<HTMLSelectElement>('play-timing');
-playOppEl.value = state.play.opponent;
-playColorEl.value = state.play.color;
+playOpp.value = state.play.opponent;
+playColor.value = state.play.color;
 playLevelEl.value = state.play.level;
 playGuardEl.checked = state.play.guard;
 playLiveEl.checked = state.play.live;
 playTimingEl.value = state.play.timing;
 // Bot-only options hide in friend mode; the guard never applies to a friend game.
 const syncPlayOptions = () => {
-  const friend = playOppEl.value === 'friend';
+  const friend = playOpp.value === 'friend';
+  $('timing-option').hidden = !playLiveEl.checked;
   $('bot-options').hidden = friend;
   $('guard-option').hidden = friend;
   $('play-hint').textContent = friend
     ? 'Take turns on this board. Every move is scored for both players, and mistakes become drills in Train.'
     : 'Positions where the guard stops you, and blunders found when you review the game, become drills in Train.';
 };
-playOppEl.onchange = syncPlayOptions;
+playOpp.onchange(syncPlayOptions);
+playLiveEl.onchange = syncPlayOptions;
 syncPlayOptions();
 
 $('play-start').addEventListener('click', () => {
   state = {
     ...state,
     play: {
-      opponent: playOppEl.value as 'bot' | 'friend',
-      color: playColorEl.value as Color | 'r',
+      opponent: playOpp.value as 'bot' | 'friend',
+      color: playColor.value as Color | 'r',
       level: playLevelEl.value as Level,
       guard: playGuardEl.checked,
       live: playLiveEl.checked,
@@ -638,20 +797,18 @@ const scoreText = (whiteCp: number) =>
 
 type Verdict = { ply: number; san: string; mover: Color; j?: Judgement; best?: string; whiteCp: number; span: HTMLElement };
 
-function runPlay() {
+// `start` and `as` begin a bot game from the end of an opening line.
+function runPlay(start: string[] = [], as?: Color) {
   const { level, live, timing } = state.play;
-  const friend = state.play.opponent === 'friend';
+  const friend = !as && state.play.opponent === 'friend';
   const guard = state.play.guard && !friend; // no guard against a friend
-  const me: Color = friend ? 'w' : state.play.color === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : state.play.color;
-  enter('play');
-  const mine = session;
+  const me: Color = as ?? (friend ? 'w' : state.play.color === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : state.play.color);
   const maia = level.startsWith('maia') ? (Number(level.slice(4)) as MaiaLevel) : undefined;
-  if (!friend && !maia && botLevel !== level) {
-    bot?.stop();
-    bot = createEngine(levels[level as keyof typeof levels].skill);
-    botLevel = level;
-  }
-  engine ??= createEngine(undefined, true);
+  const title = friend ? 'Two players' : maia ? `Maia ${maia}` : `Stockfish, ${level === 'max' ? 'strongest' : level}`;
+  enter('play', title);
+  const mine = session;
+  // One core: at this depth more cores cost five times the memory and answer no faster.
+  const score = (fen: string) => engine.evaluate(fen, { depth: 12, movetime: 500 });
   const chess = new Chess();
   const sans: string[] = [];
   const tally = { w: { mistake: 0, blunder: 0 }, b: { mistake: 0, blunder: 0 } };
@@ -660,10 +817,23 @@ function runPlay() {
   let saves = 0;
   let pending: Verdict | undefined; // with 'one move later', the latest verdict waits here
   // Score of the current position from the side to move's view; each move is judged against it.
-  let cur: Promise<Eval> = engine.evaluate(chess.fen());
+  let cur: Promise<Eval>;
   const moveList = el('div', { className: 'movelist' });
   const note = el('p', { className: 'note' });
+  const addMove = (san: string) => {
+    const span = el('span', { className: 'm' }, sans.length % 2 ? '' : `${sans.length / 2 + 1}. `, san);
+    sans.push(san);
+    moveList.append(span);
+    moveList.scrollTop = moveList.scrollHeight;
+    return span;
+  };
   ground.set({ orientation: side(me), fen: 'start', lastMove: undefined, check: false });
+  for (const san of start) {
+    const m = chess.move(san);
+    addMove(m.san);
+    place(chess, m);
+  }
+  cur = score(chess.fen());
 
   const showScore = (whiteCp: number) => {
     if (!live) return;
@@ -691,7 +861,7 @@ function runPlay() {
   const finish = (text: string, kind: Kind) => {
     if (pending) reveal(pending); // the game is over, so nothing waits any more
     pending = undefined;
-    enter('play'); // ends this game's callbacks, keeps the Back button
+    enter('play', title); // ends this game's callbacks
     const count = (t: { mistake: number; blunder: number }) => `${t.blunder} blunder${t.blunder === 1 ? '' : 's'}, ${t.mistake} mistake${t.mistake === 1 ? '' : 's'}`;
     const a = friend ? 'White' : 'You';
     const b = friend ? 'Black' : 'Bot';
@@ -702,7 +872,7 @@ function runPlay() {
     const white = friend ? 'White' : me === 'w' ? 'You' : 'Bot';
     const black = friend ? 'Black' : me === 'b' ? 'You' : 'Bot';
     panel.append(
-      button('New game', runPlay, 'btn primary'),
+      button('New game', () => runPlay(start, as), 'btn primary'),
       button('Review this game', () =>
         runReview({ id: `practice:${Date.now()}`, url: '', white, black, ended: Date.now(), sans }, me, friend ? 'Black' : 'Bot', friend ? 'White' : 'Your accuracy')),
     );
@@ -710,14 +880,12 @@ function runPlay() {
   // A failed engine ends the game with a message instead of a silent freeze; the next game starts fresh engines.
   const engineDown = (e: unknown) => {
     if (mine !== session) return;
-    engine?.stop();
-    bot?.stop();
-    engine = bot = botLevel = undefined;
-    enter('play');
+    engine.stop();
+    enter('play', title);
     say(`The chess engine stopped (${(e as Error).message}). Start a new game, or reload the extension if it keeps happening.`, 'bad');
-    panel.append(button('New game', runPlay, 'btn primary'));
+    panel.append(button('New game', () => runPlay(start, as), 'btn primary'));
   };
-  cur.then((e) => mine === session && sans.length === 0 && showScore(e.cp)).catch(engineDown);
+  cur.then((e) => mine === session && sans.length === start.length && showScore(chess.turn() === 'w' ? e.cp : -e.cp)).catch(engineDown);
   showGame();
   if (friend) {
     panel.append(
@@ -732,13 +900,11 @@ function runPlay() {
     const mover = chess.turn();
     const ply = sans.length;
     const m = chess.move(san);
-    sans.push(m.san);
+    const span = addMove(m.san);
     const best = before.best && before.best !== '(none)' ? new Chess(fen).move(uci(before.best)).san : undefined;
     const j: Judgement | undefined = best === m.san ? undefined : judge(moveLoss(before.cp, after.cp));
     if (j && j !== 'inaccuracy') tally[mover][j]++;
     if (j && j !== 'inaccuracy' && best && (friend || mover === me)) addFixes([newCard(fen, best)]); // drill it later
-    const span = el('span', { className: 'm' }, ply % 2 ? '' : `${ply / 2 + 1}. `, m.san);
-    moveList.append(span);
     const v: Verdict = { ply, san: m.san, mover, j, best, whiteCp: chess.turn() === 'w' ? after.cp : -after.cp, span };
     if (timing === 'next') {
       if (pending) reveal(pending);
@@ -752,7 +918,7 @@ function runPlay() {
     }
     if (chess.isDraw() || chess.isStalemate()) return finish('Draw.', 'info');
     if (friend || chess.turn() === me) humanTurn();
-    else later(botTurn, 250);
+    else later(botTurn, 150);
   };
 
   const botTurn = async () => {
@@ -762,10 +928,10 @@ function runPlay() {
       // Maia picks a human move for its rating; Stockfish levels use a weakened engine.
       const san = maia
         ? choose(await maiaPolicy(maia, sans))
-        : new Chess(chess.fen()).move(uci((await bot!.evaluate(chess.fen(), levels[level as keyof typeof levels].depth)).best)).san;
+        : new Chess(chess.fen()).move(uci((await engine.evaluate(chess.fen(), levels[level as keyof typeof levels])).best)).san;
       const test = new Chess(chess.fen());
       test.move(san);
-      const after = await engine!.evaluate(test.fen());
+      const after = await score(test.fen());
       if (mine === session) commit(san, before, after);
     } catch (e) {
       engineDown(e);
@@ -781,7 +947,7 @@ function runPlay() {
           before = await cur;
           const test = new Chess(fen);
           test.move(san);
-          after = await engine!.evaluate(test.fen());
+          after = await score(test.fen());
         } catch (e) {
           return engineDown(e);
         }
@@ -799,8 +965,8 @@ function runPlay() {
       });
     askMove();
   };
-  if (friend || me === 'w') humanTurn();
-  else later(botTurn, 250);
+  if (friend || chess.turn() === me) humanTurn();
+  else later(botTurn, 150);
 }
 
 // ---- My games ----
@@ -816,6 +982,7 @@ function addResult(game: Game, color: Color, opponent: string, tag: [string, 'go
   const actions = el('div', { className: 'row' });
   if (line) {
     actions.append(button('Add this line', () => {
+      edit(color);
       linesEl.value = `${linesEl.value.trimEnd()}\n${line}`.trimStart();
       openTab('repertoire');
       linesEl.focus();
@@ -852,7 +1019,6 @@ $('latest').addEventListener('click', async () => {
   if (!game) return void (gamesStatus.textContent = ['No finished game found.', ...errors].join(' '));
   const color: Color = users.includes(game.white.toLowerCase()) ? 'w' : 'b';
   gamesStatus.textContent = `Latest game: vs ${color === 'w' ? game.black : game.white}, ${new Date(game.ended).toLocaleString()}.`;
-  scrollTo({ top: 0 });
   runReview(game, color, color === 'w' ? game.black : game.white);
 });
 
@@ -861,7 +1027,7 @@ $('import').addEventListener('click', async () => {
   state = { ...state, lichess: lichessEl.value.trim(), chesscom: chesscomEl.value.trim() };
   save();
   results.replaceChildren();
-  if (!state.text.trim()) return void (gamesStatus.textContent = 'Save your repertoire first.');
+  if (!state.lines.w.trim() && !state.lines.b.trim()) return void (gamesStatus.textContent = 'Save your lines first (My lines), or learn an opening and add it.');
   if (!state.lichess && !state.chesscom) return void (gamesStatus.textContent = 'Enter at least one username.');
   gamesStatus.textContent = 'Loading games…';
   btn.disabled = true;
@@ -873,19 +1039,18 @@ $('import').addEventListener('click', async () => {
   btn.disabled = false;
   const errors = fetched.flatMap((r) => (r.status === 'rejected' ? [(r.reason as Error).message] : []));
   const games = fetched.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
-  const tree = buildTree(state.text);
+  const trees = { w: buildTree(state.lines.w), b: buildTree(state.lines.b) };
   const seen = new Set(state.seen);
-  const color = state.color;
   let checked = 0;
   const requeued = new Set<string>();
   for (const game of games) {
-    const mine = color === 'w' ? game.white : game.black;
-    if (!users.includes(mine.toLowerCase())) continue; // played the other colour
+    const color: Color = users.includes(game.white.toLowerCase()) ? 'w' : 'b';
+    if (!state.lines[color].trim()) continue; // no lines for this colour yet
     const opponent = color === 'w' ? game.black : game.white;
     checked++;
     let v;
     try {
-      v = checkGame(tree, game.sans, color);
+      v = checkGame(trees[color], game.sans, color);
     } catch {
       continue; // one unreadable game shouldn't stop the import
     }
@@ -906,9 +1071,9 @@ $('import').addEventListener('click', async () => {
   }
   state.seen = [...seen].slice(-1000);
   save();
-  if (requeued.size && mode === 'drill') show();
+  if (requeued.size && active && mode === 'drill') show();
   gamesStatus.textContent = [
-    `Checked ${checked} of your recent games as ${colorName(color)}.`,
+    `Checked ${checked} of your recent games against your lines.`,
     requeued.size ? `${requeued.size} position${requeued.size > 1 ? 's' : ''} queued for review.` : '',
     ...errors,
   ].filter(Boolean).join(' ');

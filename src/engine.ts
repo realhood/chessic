@@ -1,46 +1,56 @@
 import type { Eval } from './review.ts';
 
-// Stockfish 19 lite. `threaded` uses several CPU cores when the page is cross-origin isolated (the manifest sets this);
-// otherwise, as under `npm run dev`, it falls back to the single-threaded build. `skill` (0-20) weakens its moves.
-export function createEngine(skill?: number, threaded = false) {
+// WebAssembly memory never shrinks, so an unused engine is shut down; it restarts in under 0.1 s.
+export const IDLE_MS = 60_000;
+
+type Search = { depth?: number; movetime?: number; skill?: number };
+
+// Stockfish 19 lite, started on first use. `threaded` uses several CPU cores when the page is cross-origin isolated (the
+// manifest sets this): worth its memory for a full review, not for the short searches of a game.
+export function createEngine(threaded = false) {
   const multi = threaded && globalThis.crossOriginIsolated === true;
-  const worker = new Worker(multi ? 'stockfish/stockfish-19-lite.js' : 'stockfish/stockfish-19-lite-single.js');
+  let worker: Worker | undefined;
   let pending: { onLine: (line: string) => void; reject: (e: Error) => void } | undefined;
-  let failure: Error | undefined;
-  worker.onmessage = (e) => pending?.onLine(String(e.data));
-  const fail = (e: Error) => {
-    failure ??= e;
-    pending?.reject(failure);
+  let idle: ReturnType<typeof setTimeout> | undefined;
+  let generation = 0; // stop() bumps it, which cancels the searches still queued
+
+  const stop = (e = new Error('cancelled')) => {
+    generation++;
+    clearTimeout(idle);
+    worker?.terminate();
+    worker = undefined;
+    const p = pending;
     pending = undefined;
+    p?.reject(e);
   };
-  worker.onerror = (e) => fail(new Error(e.message || 'engine failed to load'));
 
   // A WASM load failure inside the worker never reaches onerror, so wait for 'readyok' with a deadline.
-  const ready = new Promise<void>((resolve, reject) => {
-    const timer = setTimeout(() => fail(new Error('the chess engine did not start')), 20_000);
-    pending = {
-      reject: (e) => (clearTimeout(timer), reject(e)),
-      onLine: (line) => {
-        if (line !== 'readyok') return;
-        clearTimeout(timer);
-        pending = undefined;
-        resolve();
-      },
-    };
-  });
-  worker.postMessage('uci');
-  if (skill !== undefined) worker.postMessage(`setoption name Skill Level value ${skill}`);
-  if (multi) {
-    // leave one core for the browser
-    worker.postMessage(`setoption name Threads value ${Math.max(1, Math.min(8, (navigator.hardwareConcurrency || 2) - 1))}`);
-    worker.postMessage('setoption name Hash value 64');
-  }
-  worker.postMessage('isready');
-  ready.catch(() => {}); // reported to whoever asks for a move, not as an uncaught error
+  const start = () =>
+    new Promise<void>((resolve, reject) => {
+      const w = (worker = new Worker(multi ? 'stockfish/stockfish-19-lite.js' : 'stockfish/stockfish-19-lite-single.js'));
+      const timer = setTimeout(() => stop(new Error('the chess engine did not start')), 20_000);
+      w.onmessage = (e) => pending?.onLine(String(e.data));
+      w.onerror = (e) => stop(new Error(e.message || 'engine failed to load'));
+      pending = {
+        reject: (e) => (clearTimeout(timer), reject(e)),
+        onLine: (line) => {
+          if (line !== 'readyok') return;
+          clearTimeout(timer);
+          pending = undefined;
+          resolve();
+        },
+      };
+      w.postMessage('uci');
+      if (multi) {
+        // leave one core for the browser
+        w.postMessage(`setoption name Threads value ${Math.max(1, Math.min(8, (navigator.hardwareConcurrency || 2) - 1))}`);
+        w.postMessage('setoption name Hash value 64');
+      }
+      w.postMessage('isready');
+    });
 
-  const run = (fen: string, depth: number, movetime?: number) =>
+  const search = (fen: string, { depth = 12, movetime, skill = 20 }: Search) =>
     new Promise<Eval>((resolve, reject) => {
-      if (failure) return reject(failure);
       let cp = 0;
       pending = {
         reject,
@@ -53,24 +63,33 @@ export function createEngine(skill?: number, threaded = false) {
           }
         },
       };
-      worker.postMessage(`position fen ${fen}`);
-      worker.postMessage(`go depth ${depth}${movetime ? ` movetime ${movetime}` : ''}`); // stops at whichever comes first
+      worker!.postMessage(`setoption name Skill Level value ${skill}`); // 0-20; below 20 it plays weaker moves on purpose
+      worker!.postMessage(`position fen ${fen}`);
+      worker!.postMessage(`go depth ${depth}${movetime ? ` movetime ${movetime}` : ''}`); // stops at whichever comes first
     });
 
   // One search at a time: a new request waits for the previous one, so answers never cross.
-  let queue: Promise<unknown> = ready;
+  let queue: Promise<unknown> = Promise.resolve();
   return {
     threads: multi,
-    evaluate(fen: string, depth = 12, movetime?: number): Promise<Eval> {
-      const next = queue.catch(() => {}).then(() => run(fen, depth, movetime));
+    evaluate(fen: string, options: Search = {}): Promise<Eval> {
+      const mine = generation;
+      clearTimeout(idle);
+      const next = queue
+        .catch(() => {})
+        .then(async () => {
+          if (mine !== generation) throw new Error('cancelled');
+          if (!worker) await start();
+          return search(fen, options);
+        })
+        .finally(() => {
+          if (queue !== next) return; // more searches are waiting
+          clearTimeout(idle);
+          idle = setTimeout(stop, IDLE_MS);
+        });
       queue = next;
       return next;
     },
-    stop() {
-      failure = new Error('cancelled');
-      worker.terminate();
-      pending?.reject(failure);
-      pending = undefined;
-    },
+    stop: () => stop(),
   };
 }
