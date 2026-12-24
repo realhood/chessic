@@ -20,6 +20,7 @@ Chessic es un entrenador gratuito de aperturas de ajedrez para el panel lateral 
 • Analiza partidas terminadas con Stockfish: gráfico de evaluación, precisión y la mejor jugada.
 • Problemas de la base de datos de Lichess, ordenados por apertura.
 • Juega contra Maia, un bot que juega como una persona (1100–1900), o contra Stockfish.
+• En las partidas de práctica puedes deshacer una jugada o probar otra desde cualquier posición anterior.
 
 El motor solo funciona con partidas terminadas, problemas y partidas dentro del panel, nunca en partidas en vivo.
 La interfaz está en inglés.
@@ -38,6 +39,7 @@ Chessic é um treinador gratuito de aberturas de xadrez no painel lateral do Chr
 • Analise partidas terminadas com o Stockfish: gráfico de avaliação, precisão e o melhor lance.
 • Quebra-cabeças do banco de dados do Lichess, separados por abertura.
 • Jogue contra o Maia, um bot que joga como uma pessoa (1100–1900), ou contra o Stockfish.
+• Nas partidas de treino, você pode voltar um lance ou tentar outro a partir de qualquer posição anterior.
 
 O motor só funciona em partidas terminadas, quebra-cabeças e partidas dentro do painel, nunca em partidas ao vivo.
 A interface está em inglês.
@@ -56,6 +58,7 @@ Chessic ist ein kostenloser Eröffnungstrainer für Schach im Seitenbereich von 
 • Analysiere beendete Partien mit Stockfish: Bewertungsgrafik, Genauigkeit und der bessere Zug.
 • Aufgaben aus der Lichess-Datenbank, nach Eröffnung sortiert.
 • Spiele gegen Maia, einen Bot, der wie ein Mensch spielt (1100–1900), oder gegen Stockfish.
+• In Übungspartien kannst du Züge zurücknehmen oder ab jeder früheren Stellung etwas anderes versuchen.
 
 Die Engine arbeitet nur mit beendeten Partien, Aufgaben und Partien im Panel, nie in laufenden Partien.
 Die Oberfläche ist auf Englisch.
@@ -74,6 +77,7 @@ Chessic est un entraîneur d'ouvertures d'échecs gratuit dans le panneau latér
 • Analysez vos parties terminées avec Stockfish : graphique d'évaluation, précision et meilleur coup.
 • Problèmes de la base de données Lichess, classés par ouverture.
 • Jouez contre Maia, un bot qui joue comme un humain (1100–1900), ou contre Stockfish.
+• Dans les parties d’entraînement, reprenez un coup ou essayez-en un autre depuis n’importe quelle position précédente.
 
 Le moteur ne fonctionne que sur les parties terminées, les problèmes et les parties dans le panneau, jamais en partie en direct.
 L'interface est en anglais.
@@ -92,6 +96,7 @@ Chessic — бесплатный тренажёр шахматных дебют�
 • Разбирайте завершённые партии со Stockfish: график оценки, точность и лучший ход.
 • Задачи из базы Lichess, разбитые по дебютам.
 • Играйте с Maia — ботом, который играет как человек (1100–1900), или со Stockfish.
+• В тренировочных партиях можно вернуть ход или попробовать другой с любой предыдущей позиции.
 
 Движок работает только с завершёнными партиями, задачами и партиями на панели, никогда в живой игре.
 Интерфейс на английском языке.
@@ -110,6 +115,7 @@ Chessic, Chrome के साइड पैनल में चलने वा�
 • पूरे हो चुके गेम का Stockfish से विश्लेषण: मूल्यांकन ग्राफ़, सटीकता और बेहतर चाल।
 • Lichess डेटाबेस की पहेलियाँ, ओपनिंग के अनुसार।
 • Maia (इंसान जैसा खेलने वाला बॉट, 1100–1900) या Stockfish के साथ खेलें।
+• अभ्यास गेम में चाल वापस लें, या किसी भी पिछली स्थिति से दूसरी चाल आज़माएँ।
 
 इंजन केवल पूरे हो चुके गेम, पहेलियों और पैनल के अंदर के गेम पर काम करता है, लाइव गेम में कभी नहीं।
 इंटरफ़ेस अंग्रेज़ी में है।
@@ -128,6 +134,7 @@ Chessic یک مربی رایگان گشایش‌های شطرنج در پنل ک
 • تحلیل بازی‌های تمام‌شده با Stockfish: نمودار ارزیابی، دقت و حرکت بهتر.
 • معماهای پایگاه دادهٔ Lichess، دسته‌بندی‌شده بر اساس گشایش.
 • بازی با Maia، رباتی که مثل انسان بازی می‌کند (۱۱۰۰ تا ۱۹۰۰)، یا با Stockfish.
+• در بازی‌های تمرینی می‌توانید حرکت را پس بگیرید یا از هر وضعیت قبلی حرکت دیگری را امتحان کنید.
 
 موتور فقط روی بازی‌های تمام‌شده، معماها و بازی‌های داخل پنل کار می‌کند، هرگز در بازی زنده.
 رابط کاربری به زبان انگلیسی است.

@@ -91,6 +91,8 @@ test('the guard also speaks up when the game is already going badly', () => {
   assert.ok(givesAway(20, -400)); // a level game thrown away
   assert.ok(givesAway(-700, -1500)); // hanging more when already lost
   assert.ok(givesAway(-900, -10000)); // walking into mate
+  assert.ok(givesAway(-2233, -2660)); // still speaks up when hopelessly lost
+  assert.ok(!givesAway(-10000, -10000)); // mated whatever you play
   assert.ok(!givesAway(-700, -800));
   assert.ok(!givesAway(1500, 900)); // still winning easily
   assert.ok(!givesAway(30, -40));

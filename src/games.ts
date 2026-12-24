@@ -47,6 +47,12 @@ export async function lichessGame(id: string): Promise<Game> {
   return game;
 }
 
+// Games from a set-up position can't be replayed from the normal start, so they are left out.
+const customStart = (chess: Chess) => {
+  const fen = chess.getHeaders().FEN;
+  return !!fen && fen !== new Chess().fen();
+};
+
 export function fromChessCom(g: any): Game | undefined {
   if (g.rules !== 'chess' || !g.pgn) return;
   const chess = new Chess();
@@ -55,6 +61,7 @@ export function fromChessCom(g: any): Game | undefined {
   } catch {
     return; // skip a malformed PGN rather than fail the whole import
   }
+  if (customStart(chess)) return;
   return { id: `cc:${g.uuid}`, url: g.url, white: g.white.username, black: g.black.username, ended: (g.end_time ?? 0) * 1000, sans: chess.history(),
     result: g.white.result === 'win' ? 'w' : g.black.result === 'win' ? 'b' : 'd',
     siteAccuracy: siteAccuracy('Chess.com', g.accuracies?.white, g.accuracies?.black) };
@@ -110,6 +117,7 @@ export function pgnGame(pgn: string): Game {
   } catch {
     throw new Error('These moves could not be read. Copy the whole PGN and try again.');
   }
+  if (customStart(chess)) throw new Error('This game starts from a set-up position. Only games from the normal start can be analyzed.');
   const tags = chess.getHeaders();
   const sans = chess.history();
   if (!sans.length) throw new Error('There are no moves in this PGN.');

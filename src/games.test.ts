@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fromLichess, parseGameInput, pgnGame, siteAccuracy } from './games.ts';
+import { fromChessCom, fromLichess, parseGameInput, pgnGame, siteAccuracy } from './games.ts';
 
 test('site accuracy is kept only when both numbers are real percentages', () => {
   assert.deepEqual(siteAccuracy('Chess.com', 78.2, 75.8), { site: 'Chess.com', w: 78.2, b: 75.8 });
@@ -40,4 +40,14 @@ test('unfinished and variant games from Lichess are refused', () => {
   assert.deepEqual([fromLichess(raw)?.result, fromLichess(raw)?.black], ['b', 'Stockfish']);
   assert.equal(fromLichess({ ...raw, status: 'started' }), undefined);
   assert.equal(fromLichess({ ...raw, variant: 'atomic' }), undefined);
+});
+
+test('games from a set-up position are refused, the normal start is fine', () => {
+  const pgn = (fen: string) => `[SetUp "1"]\n[FEN "${fen}"]\n[Result "1-0"]\n\n1. e4 1-0`;
+  const g = (p: string) => ({ rules: 'chess', pgn: p, uuid: 'u', url: '', white: { username: 'A', result: 'win' }, black: { username: 'B', result: 'resigned' } });
+  const normal = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+  const custom = '4k3/8/8/8/8/8/4P3/4K3 w - - 0 1';
+  assert.deepEqual([fromChessCom(g(pgn(normal)))?.result, fromChessCom(g(pgn(custom)))], ['w', undefined]);
+  assert.equal(pgnGame(pgn(normal)).sans.length, 1);
+  assert.throws(() => pgnGame(pgn(custom)), /set-up position/);
 });

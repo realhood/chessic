@@ -63,10 +63,10 @@ export const features = [
     versus: 'Most puzzles are anonymous positions. These are the ones you will want to show a friend, and you can try three of them at the top of this page.',
   },
   {
-    id: 'practice-games', name: 'Practice games', since: '1.0.0', shot: 'guard', alt: 'The blunder guard in Chessic stopping a losing bishop move',
+    id: 'practice-games', name: 'Practice games', since: '1.9.0', partly: true, shot: 'guard', alt: 'The blunder guard in Chessic stopping a losing bishop move',
     title: 'A bot that plays like a person, and a guard for your blunders',
     text: 'Maia was trained on human games, so it makes the kind of mistakes people make at 1100 to 1900. The blunder guard stops you when you are about to give something away and asks you to look again.',
-    points: ['Maia at five levels, Stockfish at four', 'Every stopped blunder becomes a drill', 'Or play a friend on the same board'],
+    points: ['Maia at five levels, Stockfish at four', 'Take a move back, or try another one from any earlier position', 'Every stopped blunder becomes a drill', 'Or play a friend on the same board'],
     versus: 'Chess.com gives free accounts one game a month against its Coach. Chessic’s guard is there in every game you play against a bot.',
   },
   {

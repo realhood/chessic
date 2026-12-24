@@ -20,7 +20,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/realhood/chessic?color=2f8f4e" alt="License: GPL-3.0"></a>
-  <a href="https://github.com/realhood/chessic/tags"><img src="https://img.shields.io/github/v/tag/realhood/chessic?label=version&color=2f8f4e" alt="Latest version"></a>
+  <a href="https://github.com/realhood/chessic/commits/main"><img src="https://img.shields.io/github/package-json/v/realhood/chessic?label=version&color=2f8f4e" alt="Latest version"></a>
   <img src="https://img.shields.io/badge/Chrome-Manifest%20V3-2f8f4e" alt="Chrome Manifest V3">
   <img src="https://img.shields.io/badge/no%20account%2C%20no%20ads-free%20forever-2f8f4e" alt="No account, no ads, free forever">
 </p>
