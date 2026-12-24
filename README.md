@@ -14,6 +14,11 @@
 </p>
 
 <p align="center">
+  <b><a href="https://chessic.aleyas.in">Website: chessic.aleyas.in</a></b> ·
+  <b><a href="https://chromewebstore.google.com/detail/chessic-chess-opening-tra/hhfchgljagchbachgeejffnaieoacdho?utm_source=github&utm_medium=readme&utm_campaign=top-link">Chrome Web Store</a></b>
+</p>
+
+<p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/realhood/chessic?color=2f8f4e" alt="License: GPL-3.0"></a>
   <a href="https://github.com/realhood/chessic/tags"><img src="https://img.shields.io/github/v/tag/realhood/chessic?label=version&color=2f8f4e" alt="Latest version"></a>
   <img src="https://img.shields.io/badge/Chrome-Manifest%20V3-2f8f4e" alt="Chrome Manifest V3">
