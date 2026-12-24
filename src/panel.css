@@ -89,6 +89,8 @@ main { padding: 12px; display: grid; gap: 12px; max-width: 720px; margin-inline:
 .movelist .inaccuracy { color: #c98a0a; font-weight: 700; }
 .movelist .mistake { color: #e06c1f; font-weight: 700; }
 .movelist .blunder { color: var(--bad); font-weight: 700; }
+.plan { width: 100%; margin: 0; padding: 10px 12px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.family > p { padding: 0 12px 12px; }
 .note { width: 100%; margin: 0; font-weight: 600; }
 .note:empty { display: none; }
 

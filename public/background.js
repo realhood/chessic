@@ -3,7 +3,7 @@ chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
 async function updateBadge() {
   const { state } = await chrome.storage.local.get('state');
   const now = Date.now();
-  const n = [...(state?.cards ?? []), ...(state?.fixes ?? [])].filter((c) => c.due <= now).length;
+  const n = [...(state?.cards ?? []), ...(state?.fixes ?? []), ...(state?.endings ?? [])].filter((c) => c.due <= now).length;
   await chrome.action.setBadgeText({ text: n ? String(n) : '' });
   return n;
 }

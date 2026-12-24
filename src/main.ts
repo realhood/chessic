@@ -16,6 +16,8 @@ import { newRating, pickPuzzle, type PuzzleSet } from './puzzles.ts';
 import { choose, type MaiaLevel } from './maia.ts';
 import { maiaPolicy } from './maia-client.ts';
 import { hash, listing, nameIndex, ownerOf, searchOpenings, type Book, type Opening } from './openings.ts';
+import { endings, levelNames, slipped, transform, type Ending } from './endgames.ts';
+import { plans } from './plans.ts';
 import { REVIEW_URL, shouldAskForRating } from './rating.ts';
 
 type Color = 'w' | 'b';
@@ -26,6 +28,7 @@ type State = {
   color: Color; lines: Record<Color, string>; cards: Card[]; // color: the side shown in My lines
   lichess: string; chesscom: string; seen: string[];
   puzzleRating: number; puzzlesSeen: string[]; puzzleFamily: string; lessonsDone: string[]; board: Board;
+  endings: Card[]; // one per endgame tried, id `|<ending id>`
   fixes: Card[]; goodMoments: number; ratingAnswered: boolean;
   play: { opponent: 'bot' | 'friend'; color: Color | 'r'; level: Level; guard: boolean; live: boolean; timing: 'now' | 'next' };
 };
@@ -53,7 +56,7 @@ async function load(): Promise<State> {
   const s: State = {
     color: 'w', lines: { w: '', b: '' }, cards: [], lichess: '', chesscom: '', seen: [],
     puzzleRating: 1500, puzzlesSeen: [], puzzleFamily: '', lessonsDone: [], board: 'brown',
-    fixes: [], goodMoments: 0, ratingAnswered: false, ...saved,
+    fixes: [], endings: [], goodMoments: 0, ratingAnswered: false, ...saved,
     play: { opponent: 'bot', color: 'w', level: 'maia1300', guard: true, live: true, timing: 'now', ...saved?.play },
   };
   if (saved && !saved.lines) s.lines[s.color] = saved.text ?? ''; // saved when a repertoire had one colour
@@ -105,7 +108,10 @@ function openTab(name: string) {
   sync();
   scrollTo(0, 0);
   if (name === 'puzzles') loadPuzzles().catch(() => say('Could not load puzzles.', 'bad'));
-  if (name === 'lessons') renderLibrary();
+  if (name === 'lessons') {
+    renderLibrary();
+    renderEndings();
+  }
 }
 for (const t of tabs) {
   t.onclick = () => {
@@ -118,24 +124,28 @@ for (const b of document.querySelectorAll<HTMLButtonElement>('[data-go]')) b.onc
 function refreshStats() {
   const now = Date.now();
   const due = allCards().filter((c) => c.due <= now).length;
+  const dueAll = due + state.endings.filter((c) => c.due <= now).length;
   const known = state.cards.filter((c) => c.m.state === 2).length; // FSRS Review state
-  $('st-due').textContent = String(due);
+  $('st-due').textContent = String(dueAll);
   $('st-known').textContent = String(known);
   $('st-learning').textContent = String(state.cards.length - known);
   $('st-fixes').textContent = String(state.fixes.length);
   const pill = $('due-pill');
-  pill.textContent = `${due} due`;
-  pill.classList.toggle('hot', due > 0);
+  pill.textContent = `${dueAll} due`;
+  pill.classList.toggle('hot', dueAll > 0);
   $('rating-pill').textContent = `Puzzles ${state.puzzleRating}`;
   $('puzzle-rating').textContent = String(state.puzzleRating);
   const drilling = active && mode === 'drill';
   $('train-start').hidden = drilling || !due;
   $('train-start').textContent = `Review ${due} position${due === 1 ? '' : 's'}`;
-  $('train-done').hidden = due > 0;
+  const repeat = state.endings.filter((c) => c.due <= now).length;
+  $('train-ending').hidden = !repeat;
+  $('train-ending').textContent = `Repeat ${repeat} endgame${repeat === 1 ? '' : 's'}`;
+  $('train-done').hidden = due + repeat > 0;
   $('train-title').textContent = allCards().length ? 'All caught up' : 'Start with an opening';
   $('rate-card').hidden = !shouldAskForRating(state.goodMoments, state.ratingAnswered);
   $('rep-count').textContent = state.cards.length ? `${state.cards.length} positions to practise` : '';
-  const upcoming = allCards().filter((c) => c.due > now).map((c) => c.due);
+  const upcoming = [...allCards(), ...state.endings].filter((c) => c.due > now).map((c) => c.due);
   $('next-review').textContent = upcoming.length
     ? `Next review: ${new Date(Math.min(...upcoming)).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}`
     : 'Learn one and add its line, or paste the lines you already play. Chessic then brings each move back just before you forget it.';
@@ -166,7 +176,7 @@ document.addEventListener('keydown', (e) => {
 
 // Each mode bumps the session, so timers and analysis left over from another mode do nothing.
 let session = 0;
-let mode: 'drill' | 'lesson' | 'review' | 'puzzle' | 'play' = 'drill';
+let mode: 'drill' | 'ending' | 'lesson' | 'review' | 'puzzle' | 'play' = 'drill';
 const engine = createEngine(); // games: the bot, the score and the blunder guard
 const analyst = createEngine(true); // full game review, on several cores
 let reviewing = false;
@@ -237,7 +247,7 @@ function dests(chess: Chess) {
 
 // Shows a position, highlighting the last move and a king in check.
 function place(chess: Chess, last?: { from: string; to: string }) {
-  if (mode !== 'puzzle') showOpening(chess.fen());
+  if (mode !== 'puzzle' && mode !== 'ending') showOpening(chess.fen());
   ground.set({
     fen: chess.fen(),
     turnColor: side(chess.turn()),
@@ -453,12 +463,23 @@ async function renderLibrary() {
   $('library-count').textContent = `${openings.length.toLocaleString()} names`;
   box.replaceChildren(...[...families].sort((x, y) => y[1].length - x[1].length).map(([family, os]) => {
     const list = el('ul', { className: 'items' });
+    const start = common(os);
+    const others = os.filter((o) => o.sans.length > start.length).length;
     const d = el('details', { className: 'family' }, el('summary', {}, family, el('span', { textContent: String(os.length) })), list);
     // the rows exist only while the family is open
-    d.ontoggle = () => list.replaceChildren(...(d.open ? os.map((o) => openingItem(b, o, o.variation || 'Main line')) : []));
+    d.ontoggle = () => list.replaceChildren(...(d.open ? [
+      ...(others > 1 ? [el('li', {}, button(`Practise against all ${others} variations`, () => runVariations(family, start, ownerOf(b, family)), 'btn primary small'))] : []),
+      ...os.map((o) => openingItem(b, o, o.variation || 'Main line')),
+    ] : []));
     return d;
   }));
 }
+// The moves every variation of a family starts with.
+const common = (os: Opening[]) => {
+  const first = os.reduce((a, o) => (o.sans.length < a.length ? o.sans : a), os[0].sans);
+  const n = first.findIndex((s, i) => os.some((o) => o.sans[i] !== s));
+  return n < 0 ? first : first.slice(0, n);
+};
 const searchEl = $<HTMLInputElement>('opening-search');
 searchEl.oninput = async () => {
   const b = await loadBook();
@@ -482,6 +503,8 @@ function runLesson(lesson: Lesson, recall = false) {
   say(recall ? `From memory: play the ${colorName(lesson.color)} moves.` : `You play ${colorName(lesson.color)}. Follow the arrows.`);
   const other: Color = lesson.color === 'w' ? 'b' : 'w';
   if (!lesson.notes && sans.length > 1) panel.append(button(`Learn it as ${colorName(other)}`, () => runLesson({ ...lesson, color: other }, recall), 'btn small'));
+  const plan = plans[lesson.id] ? [el('p', { className: 'plan' }, el('b', { textContent: 'The plan: ' }), plans[lesson.id])] : [];
+  panel.append(...plan);
   const play = (san: string) => {
     const m = chess.move(san);
     i++;
@@ -519,10 +542,11 @@ function runLesson(lesson: Lesson, recall = false) {
       add.textContent = 'Added ✓';
       add.disabled = true;
     }, recall ? 'btn primary' : 'btn');
-    panel.replaceChildren(again, add, button('Play it against the bot', () => runPlay(sans, lesson.color)));
+    panel.replaceChildren(again, add, button('Play it against the bot', () => runPlay(sans, lesson.color)), ...plan);
     const deeper = openings.filter((o) => o.sans.length > sans.length && sans.every((s, k) => o.sans[k] === s)).sort((x, y) => x.sans.length - y.sans.length);
     if (deeper.length) {
       loadBook().then((b) => panel.append(
+        ...(deeper.length > 1 ? [button(`Practise against all ${deeper.length} variations`, () => runVariations(lesson.title, sans, lesson.color))] : []),
         el('h2', { className: 'section', textContent: `Go deeper: ${deeper.length} variation${deeper.length === 1 ? '' : 's'} from here` }),
         el('ul', { className: 'items' }, ...deeper.slice(0, 8).map((o) => openingItem(b, o))),
       ));
@@ -530,6 +554,223 @@ function runLesson(lesson: Lesson, recall = false) {
   };
   step();
 }
+
+// The opponent picks a different variation each time, preferring ones not met yet, so a line is recognised rather than
+// recited. Any named move counts for the learner.
+function runVariations(title: string, start: string[], color: Color, met = new Set<string>()) {
+  enter('lesson', `${title}: variations`);
+  const lines = openings.filter((o) => o.sans.length > start.length && start.every((s, i) => o.sans[i] === s));
+  const chess = new Chess();
+  const sans: string[] = [];
+  ground.set({ orientation: side(color), fen: 'start', lastMove: undefined, check: false });
+  const play = (san: string) => {
+    const m = chess.move(san);
+    sans.push(m.san);
+    place(chess, m);
+    for (const o of lines) if (o.sans.length === sans.length && o.sans.every((s, i) => s === sans[i])) met.add(o.name);
+  };
+  start.forEach(play);
+  const count = el('p', { className: 'hint' });
+  panel.append(count);
+  say(`You play ${colorName(color)}. Answer whatever comes.`);
+  let misses = 0;
+  const step = () => {
+    count.textContent = `Met ${met.size} of ${new Set(lines.map((o) => o.name)).size} variations.`;
+    const ahead = lines.filter((o) => o.sans.length > sans.length && sans.every((s, i) => o.sans[i] === s));
+    const next = [...new Set(ahead.map((o) => o.sans[sans.length]))];
+    if (!next.length) {
+      say('End of the named moves. What is your plan from here?', 'good');
+      state = { ...state, goodMoments: state.goodMoments + 1 };
+      save();
+      panel.replaceChildren(
+        button('Next variation', () => runVariations(title, start, color, met), 'btn primary'),
+        button('Play on against the bot', () => runPlay(sans, color)), count);
+      return;
+    }
+    if (chess.turn() !== color) {
+      const fresh = ahead.filter((o) => !met.has(o.name));
+      const from = fresh.length ? fresh : ahead;
+      return later(() => (play(from[Math.floor(Math.random() * from.length)].sans[sans.length]), step()), 500);
+    }
+    ask(chess, (san) => {
+      if (next.includes(san)) {
+        misses = 0;
+        ground.setAutoShapes([]);
+        play(san);
+        say(`${san} is a known move here.`, 'good');
+      } else {
+        misses++;
+        ground.set({ lastMove: undefined });
+        place(chess, chess.history({ verbose: true }).at(-1));
+        say(misses > 1 ? `Known moves: ${next.join(', ')}.` : `${san} has no name here. Try a more usual move.`, 'bad');
+        if (misses > 1) ground.setAutoShapes(next.slice(0, 6).map((s) => arrow(chess.fen(), s)));
+      }
+      step();
+    });
+  };
+  step();
+}
+
+// ---- Endgames ----
+
+let positions: Promise<Record<string, string[]>> | undefined;
+const loadPositions = () => (positions ??= fetch('endgames.json').then((r) => r.json()));
+const endingCard = (e: Ending) => state.endings.find((c) => c.san === e.id);
+const goalText = { win: 'Win', draw: 'Hold the draw' };
+
+function renderEndings() {
+  const status = (e: Ending) => {
+    const c = endingCard(e);
+    if (!c) return '';
+    return c.due <= Date.now() ? el('span', { className: 'tag warn', textContent: 'Repeat' }) : el('span', { className: 'done', textContent: '✓ Solved' });
+  };
+  $('endings-list').replaceChildren(...([1, 2, 3] as const).flatMap((level) => {
+    const mine = endings.filter((e) => e.level === level);
+    return [
+      el('h2', { className: 'section' }, levelNames[level], el('span', { className: 'hint', textContent: `${mine.filter(endingCard).length} of ${mine.length}` })),
+      el('ul', { className: 'items' }, ...mine.map((e) => el('li', {}, el('button', { className: 'item', onclick: () => runEnding(e) },
+        el('b', {}, e.title, status(e)), el('small', { textContent: goalText[e.goal] }))))),
+    ];
+  }));
+}
+$('train-ending').onclick = () => {
+  const due = nextDue(state.endings);
+  const e = endings.find((x) => x.id === due?.san);
+  openTab('lessons');
+  learnView.value = 'endgames';
+  syncLearn();
+  if (e) runEnding(e);
+};
+
+// Played out against Stockfish. Every move is checked: one that throws the result away is taken back and explained.
+async function runEnding(e: Ending, last = '') {
+  enter('ending', e.title);
+  const mine = session;
+  say('Setting up the position…', 'busy');
+  let list: string[];
+  try {
+    list = (await loadPositions())[e.id];
+  } catch {
+    positions = undefined;
+    if (mine === session) say('Could not load the endgames. Close this and try again.', 'bad');
+    return;
+  }
+  if (mine !== session) return;
+  const others = list.filter((f) => f !== last);
+  const base = others[Math.floor(Math.random() * others.length)] ?? list[0];
+  const chess = new Chess(transform(base, Math.random() < 0.5, Math.random() < 0.5));
+  const me = chess.turn();
+  const queens = () => chess.findPiece({ type: 'q', color: me }).length;
+  const startQueens = queens();
+  let clean = true;
+  let held = 0;
+  let best: Eval | undefined; // the engine's view of the position the player is looking at
+  const hint = button('Hint', async () => {
+    const fen = chess.fen();
+    hint.disabled = true;
+    try {
+      best = await engine.evaluate(fen, { depth: 18, movetime: 800 });
+      if (mine !== session || chess.fen() !== fen) return;
+      clean = false;
+      const m = uci(best.best);
+      ground.setAutoShapes([{ orig: m.from as Key, dest: m.to as Key, brush: 'green' }]);
+    } catch (err) {
+      if (mine === session) down(err);
+    } finally {
+      hint.disabled = false;
+    }
+  }, 'btn small');
+  const idea = el('p', { className: 'plan' }, el('b', { textContent: 'The idea: ' }), e.idea);
+  panel.append(hint, button('Another position', () => runEnding(e, base), 'btn small'), idea);
+  ground.set({ orientation: side(me), lastMove: undefined });
+  const down = (err: unknown) => {
+    engine.stop();
+    say(`The chess engine stopped (${(err as Error).message}). Close this and try again.`, 'bad');
+  };
+  const goal = `${goalText[e.goal]} as ${colorName(me)}.`;
+
+  const finish = (text: string) => {
+    ground.set({ movable: { color: undefined } });
+    ground.setAutoShapes([]);
+    const card = grade(endingCard(e) ?? newCard('', e.id), clean);
+    // FSRS starts with steps of minutes, made for single moves; a whole endgame solved can rest until tomorrow at least
+    if (clean) card.due = Math.max(card.due, Date.now() + 86_400_000);
+    const days = Math.round((card.due - Date.now()) / 86_400_000);
+    state = { ...state, endings: [...state.endings.filter((c) => c.san !== e.id), card], goodMoments: state.goodMoments + (clean ? 1 : 0) };
+    save();
+    renderEndings();
+    say(`${text} ${clean ? `No slips. It comes back ${days <= 1 ? 'tomorrow' : `in ${days} days`}, in another position.` : 'It comes back soon, because you needed help.'}`, 'good');
+    const next = endings[endings.indexOf(e) + 1];
+    panel.replaceChildren(
+      button('Another position', () => runEnding(e, base), clean ? 'btn' : 'btn primary'),
+      ...(next ? [button('Next endgame', () => runEnding(next), clean ? 'btn primary' : 'btn')] : []), idea);
+  };
+
+  const turn = () => {
+    ask(chess, async (san) => {
+      const before = chess.fen();
+      const m = chess.move(san);
+      place(chess, m);
+      ground.setAutoShapes([]);
+      if (chess.isCheckmate()) return finish('Checkmate!');
+      let after: Eval;
+      const gone = async () => {
+        if (chess.isDraw()) return e.goal === 'win';
+        after = await engine.evaluate(chess.fen(), { depth: 14, movetime: 400 });
+        if (!slipped(e.goal, -after.cp)) return false;
+        after = await engine.evaluate(chess.fen(), { depth: 26, movetime: 1500 }); // look twice before calling it a mistake
+        return slipped(e.goal, -after.cp);
+      };
+      try {
+        if (await gone()) {
+          if (mine !== session) return;
+          clean = false;
+          best = await engine.evaluate(before, { depth: 20, movetime: 800 });
+          if (mine !== session) return;
+          if (slipped(e.goal, best.cp)) {
+            // the engine only now sees that an earlier move was the mistake, so nothing here can be right
+            say(`${e.goal === 'win' ? 'The win' : 'The draw'} slipped away a few moves ago. Start this one again.`, 'bad');
+            ground.set({ movable: { color: undefined } });
+            return;
+          }
+          chess.undo();
+          ground.set({ lastMove: undefined });
+          place(chess, chess.history({ verbose: true }).at(-1));
+          const b = uci(best.best);
+          ground.setAutoShapes([{ orig: b.from as Key, dest: b.to as Key, brush: 'green' }]);
+          say(`${san} ${e.goal === 'win' ? 'lets the win slip' : 'loses'}. ${new Chess(before).move(b).san} keeps it. Try again.`, 'bad');
+          return turn();
+        }
+      } catch (err) {
+        return void (mine === session && down(err));
+      }
+      if (mine !== session) return;
+      if (chess.isDraw()) return finish('Draw. You held it!');
+      if (e.goal === 'win' && !e.title.startsWith('Mate')) {
+        if (queens() > startQueens && -after!.cp >= 700) return finish('The new queen wins easily. Well done!');
+        const men = chess.board().flat().filter((p) => p);
+        if (men.filter((p) => p!.color !== me).length === 1 && men.some((p) => p!.color === me && 'qr'.includes(p!.type))) return finish('Only a basic mate is left. Well done!');
+      }
+      if (e.goal === 'draw' && ++held === 12) return finish('Twelve moves without a slip: you held the draw!');
+      say(e.goal === 'win' ? `${san} keeps the win. ${goal}` : `${san} holds. ${goal}`, 'good');
+      later(() => {
+        place(chess, chess.move(uci(after.best)));
+        if (chess.isCheckmate()) return finish('Checkmate.'); // cannot follow a move that held
+        if (chess.isDraw()) return e.goal === 'draw' ? finish('Draw. You held it!') : (say('It ended in a draw. Try another position.', 'bad'), void 0);
+        turn();
+      }, 250);
+    });
+  };
+  say(goal);
+  turn();
+}
+
+const learnView = radio('learn');
+const syncLearn = () => {
+  $('learn-openings').hidden = learnView.value !== 'openings';
+  $('learn-endgames').hidden = learnView.value !== 'endgames';
+};
+learnView.onchange(syncLearn);
 
 // ---- Puzzles ----
 

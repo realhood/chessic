@@ -35,6 +35,10 @@
   Follow the arrows once, then play the line from memory.
 - **3,177 openings and variations** to search by name or moves, learn from either side, add to your lines or play out against
   the bot. The opening's name shows on the board as you play.
+- **Practise against every variation**: the opponent picks a different named line each time, so you learn to answer what comes
+  instead of reciting one line. Each guided opening also explains the plan, not only the moves.
+- **31 key endgames** in three levels, from basic mates to Lucena, Philidor and Vancura. You play them out against Stockfish; a
+  move that throws the win or draw away is taken back and explained. Every starting position is proven by a tablebase.
 - **Puzzles by opening**: 5,600+ real-game puzzles from the Lichess database across 136 openings, with an adaptive rating.
 - **Practice games** against Maia, a bot that plays like a 1100–1900 human, or Stockfish, with an optional blunder guard,
   live score and move marks. Friend mode lets two players take turns on one board.
@@ -52,7 +56,7 @@
   </tr>
   <tr>
     <td><img src="store/screenshot-3.png" alt="Game review with evaluation graph and Chess.com accuracy"></td>
-    <td><img src="store/screenshot-4.png" alt="Puzzle from the Sicilian Defense"></td>
+    <td><img src="store/screenshot-4.png" alt="Endgame trainer: build a bridge in the Lucena position"></td>
   </tr>
   <tr>
     <td colspan="2" align="center"><img src="store/screenshot-5.png" width="50%" alt="Openings library: search 3,177 openings and variations"></td>
@@ -81,7 +85,7 @@ Open it with the toolbar icon or Alt+Shift+O.
 
 ## How it works
 
-The panel has six tabs (Train, Play, Openings, Puzzles, Games, My lines) under a header showing how many positions are due
+The panel has six tabs (Train, Play, Learn, Puzzles, Games, My lines) under a header showing how many positions are due
 and your puzzle rating. The board appears when something is on it and belongs to the tab that started it, so other tabs can be
 browsed without ending a game. The board uses the standard Lichess pieces, shows coordinates and legal-move dots, highlights a king in check,
 and comes in brown, green or blue (My lines tab).
@@ -102,6 +106,10 @@ and comes in brown, green or blue (My lines tab).
   one line plus one note per learner move.
 - Openings library: `public/openings.json` holds the 3,865 named lines of [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings)
   (CC0; rebuild with `npm run openings`). Each is stored with a hash of its final position, so names are found whatever the move order.
+- Endgames: `src/endgames.ts` holds the 31 themes, `public/endgames.json` up to 8 starting positions each, all checked with the
+  Lichess tablebase by `npm run endgames`. Positions are mirrored and swap colours at random. During play Stockfish is the
+  referee: tested on about 800 moves with known results, it never called a correct move a mistake, and missed 2 losing moves in
+  the drawn endings. Solved endgames come back with FSRS, in another position.
 - Resources: games use one single-threaded Stockfish for both the bot and the score, because at depth 12 more threads cost about
   five times the memory and answer no faster. Only a full game review uses several cores, and it frees them when done.
   Maia runs in its own worker. WebAssembly memory never shrinks, so unused workers are closed after a minute.

@@ -27,6 +27,13 @@ LEARN OPENINGS
 • A short explanation after every move, then play the line from memory. One click adds it to your lines.
 • Search 3,177 named openings and variations by name or moves, and play any of them out against the bot.
 • See the opening's name as you play.
+• Practise against every variation: the opponent plays a different line each time.
+• Learn the plan behind each opening, not only the moves.
+
+MASTER KEY ENDGAMES
+• 31 essential endgames in three levels: basic mates, the opposition, Lucena, Philidor, Vancura and more.
+• Play them out against Stockfish. A move that throws the result away is taken back and explained.
+• Solved endgames come back later in a new position, so you learn the idea, not the diagram.
 
 CHECK YOUR REAL GAMES
 • Enter your Lichess or Chess.com username to load your finished games.
