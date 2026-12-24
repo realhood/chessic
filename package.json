@@ -17,7 +17,9 @@
     "icons": "python3 -I scripts/build-icons.py",
     "maia": "sh scripts/build-maia.sh",
     "store-images": "python3 -I scripts/build-store.py",
-    "package": "npm test && npm run build && rm -f store/chessic-$npm_package_version.zip && cd dist && zip -qrX ../store/chessic-$npm_package_version.zip . -x 'icon.svg' && cd .. && echo packaged store/chessic-$npm_package_version.zip"
+    "package": "npm test && npm run build && rm -f store/chessic-$npm_package_version.zip && cd dist && zip -qrX ../store/chessic-$npm_package_version.zip . -x 'icon.svg' && cd .. && echo packaged store/chessic-$npm_package_version.zip",
+    "site": "node site/build.mjs",
+    "publish-site": "npm run site && wrangler deploy --config site/wrangler.json"
   },
   "dependencies": {
     "chess.js": "^1.4.0",
@@ -27,6 +29,7 @@
     "ts-fsrs": "^6.0.1"
   },
   "devDependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
     "@types/chrome": "^0.0.300",
     "typescript": "^5.7.0",
     "vite": "^6.0.0"
