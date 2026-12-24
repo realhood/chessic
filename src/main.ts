@@ -82,8 +82,18 @@ function save() {
 }
 
 const boardEl = $('board');
-const ground = Chessground(boardEl, { coordinates: true, animation: { duration: 180 } });
-new ResizeObserver(() => requestAnimationFrame(() => ground.redrawAll())).observe(boardEl);
+const ground = Chessground(boardEl, {
+  coordinates: true,
+  animation: { duration: 180 },
+  events: {
+    // Turning the board builds a new one. A redraw still waiting for the old one then marks new arrows as drawn, and they
+    // never appear, so once it has run, forget that and draw again.
+    insert: () => requestAnimationFrame(() => {
+      ground.state.drawable.prevSvgHash = '';
+      ground.state.dom.redraw();
+    }),
+  },
+});
 
 let state = await load();
 
@@ -112,8 +122,9 @@ const tabs = [...document.querySelectorAll<HTMLButtonElement>('[role=tab]')];
 function sync() {
   const on = active && tab === home;
   $('activity').hidden = !on;
-  if (on) ground.redrawAll(); // chessground remembers where the board was, and it moved
   for (const s of document.querySelectorAll<HTMLElement>('.tab')) s.hidden = s.id !== `tab-${tab}` || (on && mode !== 'drill');
+  // chessground remembers where the board was; this makes it measure again
+  if (on) dispatchEvent(new Event('resize'));
   refreshStats();
 }
 function openTab(name: string) {
