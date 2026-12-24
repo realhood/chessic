@@ -99,6 +99,7 @@ writeFileSync(`${out}index.html`, `<!doctype html>
 <link rel="alternate" type="text/markdown" href="${url}index.md" title="This page as Markdown">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="chrome-webstore-item" href="${store}">
+<meta name="google-site-verification" content="C3Jbtrd0uTZeJo2AYx4rSbZ5fKOEPulKFEkm51qOb3Q">
 <meta name="theme-color" content="#0d3321">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Chessic">
