@@ -22,6 +22,9 @@ export const judge = (loss: number): Judgement | undefined =>
 // Win-chance points a move gives up. cpBefore: mover's view before the move; cpAfter: opponent's view after it.
 export const moveLoss = (cpBefore: number, cpAfter: number) => Math.max(0, winPct(cpBefore) - winPct(-cpAfter));
 
+// Is another move about as good as the best one? Both scores are from the mover's view.
+export const asGood = (best: number, other: number) => !judge(moveLoss(best, -other)) && !givesAway(best, other);
+
 // Drill cards for the player's own blunders and mistakes: the position before, with the engine's move as the answer.
 export function blunderCards(moves: MoveReview[], color: 'w' | 'b'): Card[] {
   return moves

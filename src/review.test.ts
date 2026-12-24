@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { blunderCards, givesAway, judge, moveLoss, reviewGame, winPct } from './review.ts';
+import { asGood, blunderCards, givesAway, judge, moveLoss, reviewGame, winPct } from './review.ts';
 
 test('win curve and thresholds', () => {
   assert.equal(winPct(0), 50);
@@ -96,4 +96,13 @@ test('the guard also speaks up when the game is already going badly', () => {
   assert.ok(!givesAway(-700, -800));
   assert.ok(!givesAway(1500, 900)); // still winning easily
   assert.ok(!givesAway(30, -40));
+});
+
+test('a drill takes another move when it is about as good', () => {
+  assert.ok(asGood(40, 20)); // two sound moves
+  assert.ok(asGood(10000, 1200)); // mate or an easy win
+  assert.ok(asGood(-10, 60)); // the check now likes it even better
+  assert.ok(!asGood(300, 60)); // lets the win slip
+  assert.ok(!asGood(0, -10000));
+  assert.ok(!asGood(-1500, -2100)); // hangs more in a lost position
 });

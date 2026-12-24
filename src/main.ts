@@ -13,7 +13,7 @@ import { chessComGame, chessComGames, lichessGame, lichessGames, parseGameInput,
 import { bandName, bands, colorOf, games as gamesIn, rank, spots, type PopularFile, type Row, type Spot } from './popular.ts';
 import { about } from './variations.ts';
 import { lessons, type Lesson } from './lessons.ts';
-import { blunderCards, givesAway, judge, moveLoss, reviewGame, winPct, type Eval, type Judgement, type MoveReview } from './review.ts';
+import { asGood, blunderCards, givesAway, judge, moveLoss, reviewGame, winPct, type Eval, type Judgement, type MoveReview } from './review.ts';
 import { createEngine, type Line } from './engine.ts';
 import { createCursor } from './cursor.ts';
 import {
@@ -382,7 +382,7 @@ function show() {
   const chess = new Chess(card.fen);
   const isFix = state.fixes.some((c) => c.id === card.id);
   const drill = () =>
-    ask(chess, (san) => {
+    ask(chess, async (san) => {
       const correct = san === card.san;
       // Two lines can part here (Najdorf or Dragon): the other one is not a mistake.
       if (!correct && !isFix && state.cards.some((c) => c.san === san && key(c.fen) === key(card.fen))) {
@@ -390,6 +390,23 @@ function show() {
         ground.set({ lastMove: undefined });
         place(chess);
         return drill();
+      }
+      // The stored move is only the engine's favourite, so another good one counts too.
+      if (!correct && isFix) {
+        const s = session;
+        say(`Checking ${san}…`, 'busy');
+        const after = (move: string) => {
+          const c = new Chess(card.fen);
+          c.move(move);
+          return engine.evaluate(c.fen(), { depth: 12, movetime: 500 }).then((e) => -e.cp);
+        };
+        const good = await Promise.all([after(card.san), after(san)]).then(([best, mine]) => asGood(best, mine), () => false);
+        if (s !== session) return;
+        if (good) {
+          regrade(card.id, true);
+          say(`${san} is good too. The engine’s first choice is ${card.san}.`, 'good');
+          return later(show, 2000);
+        }
       }
       regrade(card.id, correct);
       if (correct) {
@@ -403,8 +420,7 @@ function show() {
       }
     });
   ground.set({ orientation: side(chess.turn()), lastMove: undefined });
-  // shortcut: a fix accepts only the engine's best move, even where another move also wins; add engine checking if that annoys
-  say(isFix ? `Fix a past blunder: find the best move for ${colorName(chess.turn())}.` : `Your move as ${colorName(chess.turn())}: play the move from your lines.`);
+  say(isFix ? `Fix a past blunder: find a good move for ${colorName(chess.turn())}.` : `Your move as ${colorName(chess.turn())}: play the move from your lines.`);
   drill();
 }
 $('train-start').onclick = show;

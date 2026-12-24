@@ -157,7 +157,7 @@ and comes in brown, green or blue (My lines tab).
   scored for both sides, both players' mistakes become drills, and an End game button replaces Resign.
   "Show marks: one move later" holds each verdict and score until the next move is played (works against the bot too).
 - Fix my blunders: positions where the guard stopped you, and your blunders and mistakes found by any engine review,
-  become drills in Train (answer: the engine's best move), scheduled with FSRS like repertoire cards.
+  become drills in Train (answer: the engine's best move, or another move about as good), scheduled with FSRS like repertoire cards.
 - Puzzles: pick a tactic or an opening. Your puzzle rating uses Glicko-2 with the settings Lichess uses
   for puzzles (`src/glicko.ts`, tested against the values in Lichess's own tests): it starts at 1500 and moves fast, then settles, and shows a "?"
   until it is sure enough. A tactic picked in advance hints at the answer, so it counts less, with Lichess's weights. The next puzzle is
