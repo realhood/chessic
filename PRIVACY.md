@@ -10,9 +10,9 @@ Lichess and Chess.com usernames you enter. Removing the extension deletes all of
 
 ## What leaves your device
 
-Only when you press **Check my recent games** or **Review my latest game**, the extension downloads your finished games
-from the public APIs of Lichess (`lichess.org/api`) and Chess.com (`api.chess.com/pub`). The request contains the
-username you typed, which those sites already publish. Nothing else is sent, and no data goes to the extension's author
+Only when you press **Show my last 20 games** or **Analyze this game**, the extension downloads finished games from the public
+APIs of Lichess (`lichess.org`) or Chess.com (`api.chess.com/pub`). The request contains the username you typed or the
+id of the game you linked to, which those sites already publish. A PGN you paste stays on your device. Nothing else is sent, and no data goes to the extension's author
 or any third party. Your use of those sites is covered by their own privacy policies.
 
 ## What the extension does not do
@@ -35,4 +35,4 @@ or any third party. Your use of those sites is covered by their own privacy poli
 
 Questions about this policy: open an issue on the project's GitHub repository.
 
-Last updated: 20 December 2026.
+Last updated: 24 December 2026.

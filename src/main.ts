@@ -9,7 +9,9 @@ import './panel.css';
 import { grade, migrate, newCard, nextDue, type Card } from './srs.ts';
 import { buildCards, buildTree, key, parseLines, toLine } from './repertoire.ts';
 import { checkGame, moveLabel } from './prep.ts';
-import { chessComGames, lichessGames, type Game } from './games.ts';
+import { chessComGame, chessComGames, lichessGame, lichessGames, parseGameInput, pgnGame, type Game } from './games.ts';
+import { bandName, bands, colorOf, games as gamesIn, rank, spots, type PopularFile, type Row, type Spot } from './popular.ts';
+import { about } from './variations.ts';
 import { lessons, type Lesson } from './lessons.ts';
 import { blunderCards, givesAway, judge, moveLoss, reviewGame, winPct, type Eval, type Judgement, type MoveReview } from './review.ts';
 import { createEngine, type Line } from './engine.ts';
@@ -32,7 +34,7 @@ type Kind = 'info' | 'good' | 'bad' | 'busy';
 type Level = 'easy' | 'medium' | 'hard' | 'max' | `maia${MaiaLevel}`;
 type State = {
   color: Color; lines: Record<Color, string>; cards: Card[]; // color: the side shown in My lines
-  lichess: string; chesscom: string; seen: string[];
+  lichess: string; chesscom: string; site: 'lichess' | 'chesscom'; seen: string[]; band: number; // band: rating range for popular openings
   puzzleRating: number; puzzlesSeen: string[]; puzzleFamily: string; lessonsDone: string[]; board: Board;
   puzzles: { solved: number; best: Record<RunMode, number>; days: number; famous: string[]; misses: string[]; daily: Daily };
   engineOn: boolean; // live engine while looking through a game
@@ -62,7 +64,7 @@ const store = globalThis.chrome?.storage?.local;
 async function load(): Promise<State> {
   const saved = store ? (await store.get('state')).state : JSON.parse(localStorage.getItem('state') ?? 'null');
   const s: State = {
-    color: 'w', lines: { w: '', b: '' }, cards: [], lichess: '', chesscom: '', seen: [],
+    color: 'w', lines: { w: '', b: '' }, cards: [], lichess: '', chesscom: '', site: saved?.chesscom && !saved.lichess ? 'chesscom' : 'lichess', seen: [], band: 2,
     puzzleRating: 1500, puzzlesSeen: [], puzzleFamily: '', lessonsDone: [], board: 'brown',
     fixes: [], endings: [], engineOn: true, goodMoments: 0, ratingAnswered: false, ...saved,
     play: { opponent: 'bot', color: 'w', level: 'maia1300', guard: true, live: true, timing: 'now', ...saved?.play },
@@ -122,6 +124,7 @@ function openTab(name: string) {
   if (name === 'puzzles') loadPuzzles().catch(() => ($('puzzle-topic').replaceChildren(new Option('Could not load the puzzles. Reopen this tab.', ''))));
   if (name === 'lessons') {
     renderLibrary();
+    renderPopular();
     renderEndings();
   }
 }
@@ -493,6 +496,107 @@ async function renderLibrary() {
     return d;
   }));
 }
+// ---- Popular openings by rating ----
+
+let popular: Promise<PopularFile> | undefined;
+const loadPopular = () => (popular ??= fetch('popular.json').then((r) => r.json()));
+const popSide = radio('pop-side');
+const bandEl = $<HTMLSelectElement>('pop-band');
+const spotEl = $<HTMLSelectElement>('pop-spot');
+const sortEl = $<HTMLSelectElement>('pop-sort');
+bandEl.append(...bands.map((_, i) => new Option(bandName(i), String(i), false, i === state.band)));
+const fillSpots = () => {
+  const mine = spots.filter((s) => s.side === popSide.value);
+  spotEl.replaceChildren(...mine.map((s) => new Option(s.title, s.id)));
+  $('pop-spot-field').hidden = mine.length < 2;
+};
+fillSpots();
+popSide.onchange(() => (fillSpots(), renderPopular()));
+bandEl.onchange = () => {
+  state = { ...state, band: Number(bandEl.value) };
+  save();
+  renderPopular();
+};
+spotEl.onchange = sortEl.onchange = () => renderPopular();
+
+const percent = (v: number) => (v >= 0.095 ? `${Math.round(v * 100)}%` : `${(v * 100).toFixed(1)}%`);
+const points = (v: number) => `${v > 0 ? '+' : '−'}${Math.abs(v).toFixed(1)}`;
+async function renderPopular() {
+  const spot = spots.find((s) => s.id === spotEl.value)!;
+  const { band } = state;
+  let f: PopularFile;
+  try {
+    [f] = await Promise.all([loadPopular(), loadBook()]);
+  } catch {
+    popular = undefined;
+    return void ($('pop-source').textContent = 'Could not load the statistics. Open this tab again.');
+  }
+  if (spot.id !== spotEl.value || band !== state.band) return; // changed while loading
+  const rows = rank(f.moves[spot.id], spot.choices.map((c) => c.move), colorOf(spot), band);
+  const growth = (r: Row) => (r.next === undefined ? 0 : r.next - r.share);
+  if (sortEl.value === 'edge') rows.sort((a, b) => (b.edge ?? -99) - (a.edge ?? -99));
+  if (sortEl.value === 'next') rows.sort((a, b) => growth(b) - growth(a));
+  const title = (r: Row) => spot.choices.find((c) => c.move === r.move)!.title;
+  const riser = rows.reduce((a, r) => (growth(r) > growth(a) ? r : a), rows[0]);
+  $('pop-next').hidden = growth(riser) < 0.005;
+  $('pop-next').replaceChildren(el('b', { textContent: 'One range up: ' }), `players rated ${bandName(band + 1)} choose the ${title(riser)} more often (${percent(riser.share)} → ${percent(riser.next ?? 0)}). So you will also face it more.`);
+  $('pop-list').replaceChildren(...rows.map((r) => popularRow(f, spot, r)));
+  const day = (d: string) => new Date(`${d.replaceAll('.', '-')}T12:00`).toLocaleDateString([], { day: 'numeric', month: 'long', year: 'numeric' });
+  $('pop-source').textContent = `Counted from ${f.games.toLocaleString()} rated Lichess games (blitz and slower, ${f.from === f.to ? day(f.from) : `${day(f.from)} to ${day(f.to)}`}), ${gamesIn(f.moves[spot.id][''][band]).toLocaleString()} of them in this position at this rating. Chess.com ratings use another scale, so look at the ranges next to yours too. Popular or well scoring does not mean best for you: practice matters more.`;
+}
+function popularRow(f: PopularFile, spot: Spot, r: Row) {
+  const c = spot.choices.find((x) => x.move === r.move)!;
+  const color = colorOf(spot);
+  const start = spot.line ? spot.line.split(' ') : [];
+  const sans = [...start, r.move];
+  const bar = el('i');
+  bar.style.width = percent(r.share);
+  const tags = el('span', { className: 'tags' });
+  if (r.edge !== undefined && r.clear) tags.append(el('span', { className: `tag ${r.edge > 0 ? 'good' : 'bad'}`, textContent: r.edge > 0 ? 'Scores well' : 'Scores below average' }));
+  if (r.next !== undefined && r.next > r.share * 1.15 && r.next - r.share > 0.005) tags.append(el('span', { className: 'tag warn', textContent: 'Grows one range up' }));
+  const body = el('div', { className: 'body' });
+  const d = el('details', { className: 'family pop' },
+    el('summary', {}, el('b', {}, c.title, ' ', el('small', { textContent: moveLabel(start.length, r.move) })), el('span', { className: 'share', textContent: percent(r.share) }), el('span', { className: 'meter' }, bar), tags),
+    body);
+  d.ontoggle = () => body.replaceChildren(...(d.open ? popularBody() : []));
+  const popularBody = () => {
+    const all = f.moves[spot.id];
+    const shares = bands.map((_, i) => gamesIn(all[r.move][i]) / Math.max(1, gamesIn(all[''][i])));
+    const top = Math.max(...shares);
+    const trend = el('div', { className: 'trend', role: 'img', ariaLabel: `Share by rating: ${shares.map((s, i) => `${bandName(i)} ${percent(s)}`).join(', ')}` }, ...shares.map((s, i) => {
+      const col = el('i');
+      col.style.height = `${(100 * s) / top}%`;
+      return el('div', { className: i === state.band ? 'on' : '' }, el('span', { textContent: percent(s) }), col, el('span', { textContent: i ? String(bands[i]) : `<${bands[1]}` }));
+    }));
+    const result = r.edge === undefined
+      ? `Only ${r.games.toLocaleString()} games at this rating, too few to judge results.`
+      : `${colorName(color)} scores ${points(r.edge)} points per 100 games compared with the average move here${r.clear ? '' : ', too small a gap to matter'} (${r.games.toLocaleString()} games).`;
+    const guided = lessons.filter((l) => c.lessons?.includes(l.id));
+    // the variations people of this rating really reach, most common first
+    const met = openings
+      .filter((o) => o.sans.length > sans.length && sans.every((s, i) => o.sans[i] === s) && f.names[o.name])
+      .map((o) => ({ o, n: gamesIn(f.names[o.name][state.band]) })).filter((x) => x.n >= 20).sort((a, b) => b.n - a.n).slice(0, 8);
+    return [
+      el('p', {}, el('b', { textContent: 'Why it’s good: ' }), c.why),
+      el('p', {}, el('b', { textContent: 'Watch out: ' }), c.care),
+      el('p', { className: 'hint', textContent: 'How often each rating plays it' }), trend,
+      el('p', { className: 'hint', textContent: result }),
+      ...(guided.length ? [el('h2', { className: 'section', textContent: 'Learn it step by step' }), el('ul', { className: 'items' }, ...guided.map((l) => item(l.title, l.line, l.id, () => runLesson(l))))] : []),
+      ...(met.length ? [
+        el('h2', { className: 'section', textContent: 'Most common variations' }),
+        el('ul', { className: 'items' }, ...met.map(({ o, n }) => {
+          const l = { id: `lib:${o.name}`, title: o.name, color, line: toLine(o.sans) } as Lesson;
+          const li = item(o.name, l.line, l.id, () => runLesson(l));
+          li.firstElementChild!.append(el('span', { className: 'hint', textContent: `${about[o.name] ? `${about[o.name]} ` : ''}${n.toLocaleString()} games.` }));
+          return li;
+        })),
+      ] : []),
+      el('div', { className: 'row' }, button('Practise against all variations', () => runVariations(c.title, sans, color), 'btn small'), button('Play it against the bot', () => runPlay(sans, color), 'btn small')),
+    ];
+  };
+  return d;
+}
+
 // The moves every variation of a family starts with.
 const common = (os: Opening[]) => {
   const first = os.reduce((a, o) => (o.sans.length < a.length ? o.sans : a), os[0].sans);
@@ -1606,15 +1710,33 @@ function runPlay(start: string[] = [], as?: Color) {
 
 // ---- My games ----
 
-const lichessEl = $<HTMLInputElement>('lichess');
-const chesscomEl = $<HTMLInputElement>('chesscom');
+const siteNames = { lichess: 'Lichess', chesscom: 'Chess.com' };
+const site = radio('site');
+const userEl = $<HTMLInputElement>('username');
 const gamesStatus = $('games-status');
 const results = $<HTMLUListElement>('results');
-lichessEl.value = state.lichess;
-chesscomEl.value = state.chesscom;
+const myNames = () => [state.lichess, state.chesscom].filter(Boolean).map((u) => u.toLowerCase());
 
-function addResult(game: Game, color: Color, opponent: string, tag: [string, 'good' | 'bad' | 'warn'], text: string, line?: string) {
-  const actions = el('div', { className: 'row' });
+// Each site keeps its own username, and only the chosen site's games are on screen.
+function syncSite() {
+  const s = site.value as State['site'];
+  state = { ...state, site: s };
+  $('user-label').textContent = `${siteNames[s]} username`;
+  userEl.value = state[s];
+  gamesStatus.textContent = '';
+  $('results-title').hidden = true;
+  results.replaceChildren();
+}
+site.value = state.site;
+syncSite();
+site.onchange(() => (syncSite(), save()));
+
+const outcome = (game: Game, color: Color): [string, 'good' | 'bad' | 'warn'] | undefined =>
+  game.result && (game.result === 'd' ? ['Draw', 'warn'] : game.result === color ? ['Won', 'good'] : ['Lost', 'bad']);
+
+function addResult(game: Game, color: Color, note: string, line?: string) {
+  const opponent = color === 'w' ? game.black : game.white;
+  const actions = el('div', { className: 'row' }, button('Analyze', () => runReview(game, color, opponent), 'btn small primary'));
   if (line) {
     actions.append(button('Add this line', () => {
       edit(color);
@@ -1624,65 +1746,48 @@ function addResult(game: Game, color: Color, opponent: string, tag: [string, 'go
       errorEl.textContent = 'Add your reply to the end of the new line, then save.';
     }, 'btn small'));
   }
-  actions.append(button('Review with engine', () => runReview(game, color, opponent), 'btn small'));
+  const end = outcome(game, color);
   results.append(el('li', { className: 'result' },
-    el('div', {}, el('a', { href: game.url, target: '_blank', textContent: `vs ${opponent}` }), el('span', { className: `tag ${tag[1]}`, textContent: tag[0] })),
-    el('span', { textContent: text }),
+    el('div', {}, el('a', { href: game.url, target: '_blank', textContent: `vs ${opponent}` }), ...(end ? [el('span', { className: `tag ${end[1]}`, textContent: end[0] })] : [])),
+    el('span', { className: 'hint', textContent: `${new Date(game.ended).toLocaleDateString([], { day: 'numeric', month: 'short' })} · you played ${colorName(color)} · ${Math.ceil(game.sans.length / 2)} moves` }),
+    ...(note ? [el('span', { textContent: note })] : []),
     actions,
   ));
 }
 
-// Reviews the most recent finished game across both sites, from your side of the board.
-$('latest').addEventListener('click', async () => {
-  const btn = $<HTMLButtonElement>('latest');
-  state = { ...state, lichess: lichessEl.value.trim(), chesscom: chesscomEl.value.trim() };
-  save();
-  if (!state.lichess && !state.chesscom) return void (gamesStatus.textContent = 'Enter at least one username.');
-  gamesStatus.textContent = 'Finding your latest game…';
-  btn.disabled = true;
-  const fetched = await Promise.allSettled([
-    state.lichess ? lichessGames(state.lichess, 1) : [],
-    state.chesscom ? chessComGames(state.chesscom, 1) : [],
-  ]);
-  btn.disabled = false;
-  const users = [state.lichess, state.chesscom].filter(Boolean).map((u) => u.toLowerCase());
-  const game = fetched
-    .flatMap((r) => (r.status === 'fulfilled' ? r.value : []))
-    .filter((g) => users.includes(g.white.toLowerCase()) || users.includes(g.black.toLowerCase()))
-    .sort((a, b) => b.ended - a.ended)[0];
-  const errors = fetched.flatMap((r) => (r.status === 'rejected' ? [(r.reason as Error).message] : []));
-  if (!game) return void (gamesStatus.textContent = ['No finished game found.', ...errors].join(' '));
-  const color: Color = users.includes(game.white.toLowerCase()) ? 'w' : 'b';
-  gamesStatus.textContent = `Latest game: vs ${color === 'w' ? game.black : game.white}, ${new Date(game.ended).toLocaleString()}.`;
-  runReview(game, color, color === 'w' ? game.black : game.white);
-});
-
-$('import').addEventListener('click', async () => {
+// The last finished games from the chosen site, newest first. Where you have saved lines, each game is checked against them.
+$('my-form').onsubmit = async (e) => {
+  e.preventDefault();
   const btn = $<HTMLButtonElement>('import');
-  state = { ...state, lichess: lichessEl.value.trim(), chesscom: chesscomEl.value.trim() };
+  const from = state.site;
+  const user = userEl.value.trim();
+  if (!user) return void (gamesStatus.textContent = `Enter your ${siteNames[from]} username.`);
+  state = { ...state, [from]: user };
   save();
   results.replaceChildren();
-  if (!state.lines.w.trim() && !state.lines.b.trim()) return void (gamesStatus.textContent = 'Save your lines first (My lines), or learn an opening and add it.');
-  if (!state.lichess && !state.chesscom) return void (gamesStatus.textContent = 'Enter at least one username.');
-  gamesStatus.textContent = 'Loading games…';
+  $('results-title').hidden = true;
+  gamesStatus.textContent = `Loading your games from ${siteNames[from]}…`;
   btn.disabled = true;
-  const users = [state.lichess, state.chesscom].filter(Boolean).map((u) => u.toLowerCase());
-  const fetched = await Promise.allSettled([
-    state.lichess ? lichessGames(state.lichess) : [],
-    state.chesscom ? chessComGames(state.chesscom) : [],
-  ]);
-  btn.disabled = false;
-  const errors = fetched.flatMap((r) => (r.status === 'rejected' ? [(r.reason as Error).message] : []));
-  const games = fetched.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
+  let games: Game[];
+  try {
+    games = await (from === 'lichess' ? lichessGames(user) : chessComGames(user));
+  } catch (err) {
+    if (from === state.site) gamesStatus.textContent = err instanceof TypeError ? `Could not reach ${siteNames[from]}. Check your connection and try again.` : `${(err as Error).message}.`;
+    return;
+  } finally {
+    btn.disabled = false;
+  }
+  if (from !== state.site) return; // switched to the other site meanwhile
+  games.sort((a, b) => b.ended - a.ended);
   const trees = { w: buildTree(state.lines.w), b: buildTree(state.lines.b) };
   const seen = new Set(state.seen);
-  let checked = 0;
   const requeued = new Set<string>();
   for (const game of games) {
-    const color: Color = users.includes(game.white.toLowerCase()) ? 'w' : 'b';
-    if (!state.lines[color].trim()) continue; // no lines for this colour yet
-    const opponent = color === 'w' ? game.black : game.white;
-    checked++;
+    const color: Color = game.white.toLowerCase() === user.toLowerCase() ? 'w' : 'b';
+    if (!state.lines[color].trim()) {
+      addResult(game, color, ''); // no lines for this colour yet
+      continue;
+    }
     let v;
     try {
       v = checkGame(trees[color], game.sans, color);
@@ -1690,9 +1795,9 @@ $('import').addEventListener('click', async () => {
       continue; // one unreadable game shouldn't stop the import
     }
     if (v.kind === 'end') {
-      addResult(game, color, opponent, ['In prep', 'good'], `Followed your prep through move ${Math.ceil(v.ply / 2)}.`);
+      addResult(game, color, `Followed your lines through move ${Math.ceil(v.ply / 2)}.`);
     } else if (v.kind === 'theirs') {
-      addResult(game, color, opponent, ['New line', 'warn'], `They played ${moveLabel(v.ply, v.played)}, which your prep doesn't cover.`, toLine(game.sans.slice(0, v.ply + 1)));
+      addResult(game, color, `They played ${moveLabel(v.ply, v.played)}, which your lines don't cover.`, toLine(game.sans.slice(0, v.ply + 1)));
     } else {
       // requeue once per game, so re-importing doesn't punish the same mistake again
       const fresh = !seen.has(game.id);
@@ -1700,18 +1805,70 @@ $('import').addEventListener('click', async () => {
         state.cards = state.cards.map((c) => (key(c.fen) === key(v.fen) ? grade(c, false) : c));
         requeued.add(key(v.fen));
       }
-      addResult(game, color, opponent, ['Left prep', 'bad'], `You played ${moveLabel(v.ply, v.played)}. Your move: ${v.expected.join(' or ')}.${fresh ? ' Queued for review.' : ''}`);
+      addResult(game, color, `You left your lines with ${moveLabel(v.ply, v.played)}. Your move: ${v.expected.join(' or ')}.${fresh ? ' Queued for review.' : ''}`);
     }
     seen.add(game.id);
   }
   state.seen = [...seen].slice(-1000);
   save();
   if (requeued.size && active && mode === 'drill') show();
+  $('results-title').hidden = !games.length;
+  $('results-title').textContent = `${siteNames[from]} games of ${user}`;
   gamesStatus.textContent = [
-    `Checked ${checked} of your recent games against your lines.`,
+    games.length ? `${games.length} finished game${games.length > 1 ? 's' : ''}, newest first.` : `No finished games found on ${siteNames[from]}.`,
     requeued.size ? `${requeued.size} position${requeued.size > 1 ? 's' : ''} queued for review.` : '',
-    ...errors,
   ].filter(Boolean).join(' ');
-});
+};
+
+// Any finished game, from a link or from its PGN. A Chess.com link also needs one player's name.
+const anyEl = $<HTMLTextAreaElement>('any-game');
+const playerEl = $<HTMLInputElement>('any-player');
+const syncAny = () => {
+  const cc = parseGameInput(anyEl.value)?.kind === 'chesscom';
+  if (cc && $('any-player-field').hidden) playerEl.value = state.chesscom;
+  $('any-player-field').hidden = !cc;
+  $('any-hint').textContent = cc
+    ? 'Chess.com can only list games by player, so enter the name of White or Black.'
+    : 'Yours or anyone’s: a friend’s, a streamer’s, a champion’s. Finished games only.';
+  $('any-error').textContent = '';
+};
+anyEl.oninput = syncAny;
+anyEl.onkeydown = (e) => {
+  if (e.key !== 'Enter' || e.shiftKey || parseGameInput(anyEl.value)?.kind === 'pgn') return;
+  e.preventDefault();
+  $<HTMLFormElement>('any-form').requestSubmit();
+};
+$('any-form').onsubmit = async (e) => {
+  e.preventDefault();
+  const btn = $<HTMLButtonElement>('any-go');
+  const status = $('any-status');
+  const fail = (text: string) => void ($('any-error').textContent = text);
+  fail('');
+  const input = parseGameInput(anyEl.value);
+  if (!input) return fail(anyEl.value.trim() ? 'This is not a Lichess or Chess.com game link. Open the game, copy its address, and paste it here.' : 'Paste a game link or PGN first.');
+  const player = playerEl.value.trim();
+  if (input.kind === 'chesscom' && !player) {
+    fail('Enter the username of White or Black.');
+    return playerEl.focus();
+  }
+  btn.disabled = true;
+  status.textContent = 'Getting the game…';
+  try {
+    const game = input.kind === 'pgn' ? pgnGame(input.pgn)
+      : input.kind === 'lichess' ? await lichessGame(input.id)
+      : await chessComGame(input, player, (month) => (status.textContent = `Looking through ${player}’s games of ${month}…`));
+    if (tab !== 'games') return; // gone elsewhere meanwhile: don't take over the board
+    const names = myNames();
+    const mine = names.includes(game.white.toLowerCase()) ? 'w' : names.includes(game.black.toLowerCase()) ? 'b' : undefined;
+    const color: Color = mine ?? (input.kind === 'lichess' && input.black ? 'b' : 'w');
+    const [me, other] = color === 'w' ? [game.white, game.black] : [game.black, game.white];
+    mine ? runReview(game, color, other) : runReview(game, color, other, me, false);
+  } catch (err) {
+    fail(err instanceof TypeError ? 'Could not reach the site. Check your connection and try again.' : (err as Error).message);
+  } finally {
+    btn.disabled = false;
+    status.textContent = '';
+  }
+};
 
 show();

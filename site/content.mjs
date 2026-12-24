@@ -21,6 +21,13 @@ export const features = [
     versus: 'The opening explorers on Lichess and Chess.com are great for looking up what people play. Chessic turns a line into a lesson, and the lesson into something you practise.',
   },
   {
+    id: 'popular-openings', name: 'Popular openings by rating', since: '1.7.0', shot: 'popular', alt: 'Chessic showing how often each rating plays the Sicilian Defense, with why it is good and what to watch out for',
+    title: 'See what players at your rating really play',
+    text: 'Choose your rating range and see the most played openings for White and Black, counted from about 460,000 real Lichess games. Each one tells you why it’s good, what to watch out for, and which variations you will meet most.',
+    points: ['Eight rating ranges, from under 1000 to 2200 and up', 'Sort by popularity, by results, or by what grows one range up', 'Go straight from a statistic to a lesson or a practice game'],
+    versus: 'Lichess has a much bigger opening explorer that you can filter by rating. Chessic adds the reasons in plain words, and a lesson one click away.',
+  },
+  {
     id: 'spaced-repetition', name: 'Spaced repetition', since: '1.0.0', shot: 'drill', alt: 'A Chessic drill: an arrow shows the correct move after a mistake',
     title: 'Each move comes back just before you forget it',
     text: 'Chessic asks you for the next move in your own lines. Moves you know come back after days or weeks, and moves you miss come back in minutes. It uses FSRS, a modern scheduling method that learns from your answers.',
@@ -65,7 +72,7 @@ export const features = [
   {
     id: 'game-review', name: 'Game review and analysis', since: '1.5.0', partly: true, shot: 'review', alt: 'Chessic analysis board with a marked blunder, the score bar and three Stockfish lines',
     title: 'Review every game, not one a day',
-    text: 'Enter your Lichess or Chess.com username and open your latest finished game. Step through it, try your own moves, and see Stockfish’s three best lines live. Your mistakes become drills.',
+    text: 'Paste a link to any finished Lichess or Chess.com game, or choose a site and load your own last 20. Step through it, try your own moves, and see Stockfish’s three best lines live. Your mistakes become drills.',
     points: ['Evaluation graph, move marks and accuracy', 'Shows the site’s own accuracy too, when it has one', 'Runs on your computer, gently: about 2.5 seconds of thinking per position'],
     versus: 'A free Chess.com account gets one full review a day. Lichess allows 40 server analyses a day. Chessic has no limit, because your own computer does the work.',
   },

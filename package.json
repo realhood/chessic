@@ -1,6 +1,6 @@
 {
   "name": "chessic",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "private": true,
   "type": "module",
   "license": "GPL-3.0-or-later",
@@ -13,6 +13,7 @@
     "test": "node --test src/*.test.ts",
     "puzzles": "curl -sf https://database.lichess.org/lichess_db_puzzle.csv.zst | zstd -dc | node scripts/build-puzzles.ts",
     "openings": "for f in a b c d e; do curl -sf https://raw.githubusercontent.com/lichess-org/chess-openings/master/$f.tsv; done | node scripts/build-openings.ts",
+    "popular": "curl -sf --max-time 1500 https://database.lichess.org/standard/lichess_db_standard_rated_${MONTH:?set MONTH, like 2026-11}.pgn.zst | zstd -dcq | node scripts/build-popular.ts",
     "endgames": "node scripts/build-endgames.ts",
     "icons": "python3 -I scripts/build-icons.py",
     "maia": "sh scripts/build-maia.sh",

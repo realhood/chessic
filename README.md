@@ -99,7 +99,10 @@ and comes in brown, green or blue (My lines tab).
 - Drill: the panel shows the most overdue card. A correct move comes back after 10 minutes, then days, then ever longer gaps,
   as FSRS predicts you would start to forget it. A miss shows the right move as an arrow and brings the card back in 10 minutes.
   Progress saved by the older SM-2 version is converted on load.
-- My games: enter your Lichess and/or Chess.com username and check your last 20 finished games per site.
+- Analyze any game (Games tab): paste a link to a finished Lichess or Chess.com game, yours or anyone's, or its PGN from any site.
+  Lichess gives a game from its link. Chess.com's public API can only list a player's games, so for its links the panel also asks for
+  one player's name and looks through the last 12 months that player played.
+- My games: choose Lichess or Chess.com. Each keeps its own username, and only the chosen site's last 20 finished games are shown.
   Each game shows where it left your prep. If you played the wrong move, that position goes back into review (once per game).
   If your opponent played something your prep doesn't cover, **Add this line** puts the line in your repertoire so you can add your reply.
   Both sites' public APIs allow requests from the extension, so it needs no extra permissions.
@@ -109,6 +112,12 @@ and comes in brown, green or blue (My lines tab).
   one line plus one note per learner move.
 - Openings library: `public/openings.json` holds the 3,865 named lines of [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings)
   (CC0; rebuild with `npm run openings`). Each is stored with a hash of its final position, so names are found whatever the move order.
+- Popular at your rating: `public/popular.json` holds, for eight rating ranges, how often each move is played in 12 key positions, with
+  results, plus how often each named variation is reached. It is counted from real rated games in the
+  [Lichess database](https://database.lichess.org) (CC0): blitz and slower, players within 150 points, no bots, no abandoned games.
+  A part of a month is enough: rebuild with `MONTH=2026-11 npm run popular`, which stops by itself after 25 minutes. Results are only shown from 1,000 games up,
+  and only called good or bad when the gap to the average is at least 2 points and three standard errors. The build fails if a list hides moves people
+  really play. Reasons live in `src/popular.ts`, notes on variations in `src/variations.ts`.
 - Endgames: `src/endgames.ts` holds the 31 themes, `public/endgames.json` up to 8 starting positions each, all checked with the
   Lichess tablebase by `npm run endgames`. Positions are mirrored and swap colours at random. During play Stockfish is the
   referee: tested on about 800 moves with known results, it never called a correct move a mistake, and missed 2 losing moves in
@@ -116,7 +125,7 @@ and comes in brown, green or blue (My lines tab).
 - Resources: games use one single-threaded Stockfish for both the bot and the score, because at depth 12 more threads cost about
   five times the memory and answer no faster. Game review uses one core for the report and one for the live lines, which stop thinking after 2.5 s.
   Maia runs in its own worker. WebAssembly memory never shrinks, so unused workers are closed after a minute.
-- Game review: **Review** on any game in My games runs Stockfish 19 (lite, WASM) on every position.
+- Game review: **Analyze** on any game runs Stockfish 19 (lite, WASM) on every position.
   It shows each side's accuracy and every inaccuracy (?!), mistake (?) and blunder (??). An evaluation graph shows the whole game; click it to jump to any move. Buttons
   under the board step through it. A marked move carries its mark on the board, with the better move one click away. The board always shows the position after one single move, and moving a piece
   starts a side line. A second Stockfish shows its three best lines live, in about 0.2 s. Keys: ← → for one
@@ -136,7 +145,6 @@ and comes in brown, green or blue (My lines tab).
 - Friend mode (Play tab, Opponent: a friend): two players take turns on the panel's board. No guard; every move is
   scored for both sides, both players' mistakes become drills, and Flip board / End game buttons replace Resign.
   "Show marks: one move later" holds each verdict and score until the next move is played (works against the bot too).
-- Review my latest game (Games tab): finds your most recent finished game on Lichess or Chess.com and reviews it.
 - Fix my blunders: positions where the guard stopped you, and your blunders and mistakes found by any engine review,
   become drills in Train (answer: the engine's best move), scheduled with FSRS like repertoire cards.
 - Puzzles: pick a tactic or an opening. Your puzzle rating moves up or down after each one (Elo against the puzzle's rating),
@@ -146,22 +154,5 @@ and comes in brown, green or blue (My lines tab).
   games in `src/famous.ts` are checked for legality by a test, and their solutions were checked with Stockfish.
   `public/puzzles.json` holds the most popular, well-tested puzzles from the Lichess database (CC0): up to 5 per
   opening and 70 per tactic in each 200-point rating band, for openings with at least 12. It's committed, so building needs no download.
-- Fair play: the engine only ever sees finished games loaded from the Lichess and Chess.com APIs.
-  There is no way to give it a position or a PGN, and the extension never reads chess-site pages, so it can't help in a live game.
-- Background: a badge shows how many cards are due, and a daily notification fires when reviews are waiting.
-
-## License
-
-GPL-3.0-or-later (see [LICENSE](LICENSE)), as required by chessground, Stockfish, Maia and Leela's move table.
-Copyright (C) 2026 Reza Aleyasin. Privacy: see [PRIVACY.md](PRIVACY.md); nothing leaves your device except requests to
-Lichess and Chess.com for your finished games.
-
-## Engines and models
-
-- Stockfish 19 lite (stockfish.js, GPL-3.0). Game reviews search each position to depth 16, about
-  0.1 s: on 313 moves of real games that found every mistake and blunder a much longer search found, and accuracy stayed within
-  3 points.
-- Maia 1100-1900 (CSSLab/maia-chess, GPL-3.0), converted to ONNX with Leela Chess Zero's `leela2onnx`. The board encoding
-  and move order follow Leela's classical 112-plane input (`src/maia.ts`, `src/lc0-moves.ts` from lc0, GPL-3.0).
-- onnxruntime-web (MIT) runs Maia; its WebAssembly file is packaged by Vite, never loaded from a CDN.
-- Package size is about 39 MB: Maia models 17 MB, ONNX runtime 15 MB, Stockfish 3.5 MB.
+- Fair play: the engine only sees finished games. Games from Lichess and Chess.com come from their public APIs, and a game still in
+  progress is refused. A pasted PGN must carry a result. The extension never reads chess-site pages, so it can't follow a live game.

@@ -180,6 +180,25 @@ h2.section { margin: 6px 0 0; font-size: 15px; display: flex; justify-content: s
 .family summary span { margin-left: auto; color: var(--muted); font-weight: 400; font-size: 12.5px; }
 .family .items { padding: 0 8px 8px; }
 
+/* Popular openings: one bar per row, one column per rating range inside */
+.pop summary { display: grid; grid-template-columns: 1fr auto auto; align-items: center; }
+.pop summary b { font-weight: 600; }
+.pop summary b small { color: var(--muted); font: 12px ui-monospace, Menlo, monospace; margin-left: 4px; }
+.pop summary .share { margin: 0; color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+.pop summary .meter { margin: 0; grid-column: 1 / -1; grid-row: 2; height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.pop summary .meter i { display: block; height: 100%; background: var(--accent); }
+.pop summary .tags { grid-column: 1 / -1; grid-row: 3; margin: 0; }
+.pop summary .tags:empty { display: none; }
+.pop .tag { margin: 0 6px 0 0; }
+.pop .body { display: grid; gap: 10px; padding: 0 12px 12px; }
+.pop .body p { margin: 0; }
+.pop .body .items { padding: 0; }
+.trend { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; margin: 0; }
+.trend div { display: grid; grid-template-rows: 16px 48px auto; text-align: center; font-size: 11px; color: var(--muted); }
+.trend i { align-self: end; min-height: 2px; border-radius: 3px 3px 0 0; background: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+.trend .on { color: var(--ink); font-weight: 700; }
+.trend .on i { background: var(--accent); }
+
 /* Tab content */
 .tab { display: grid; gap: 12px; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; gap: 10px; }

@@ -127,6 +127,20 @@
       <input type="search" id="opening-search" placeholder="Search by name or moves: Najdorf, e4 c5" aria-label="Search openings" autocomplete="off" spellcheck="false" />
       <div id="search-results" hidden><p class="hint" id="search-count" role="status"></p><ul class="items" id="search-list"></ul></div>
       <div id="browse" class="fields">
+        <h2 class="section">Popular at your rating</h2>
+        <div class="card">
+          <label class="field">Your rating on Lichess <select id="pop-band"></select></label>
+          <div class="seg" role="radiogroup" aria-label="Openings for">
+            <label><input type="radio" name="pop-side" value="w" checked />White</label>
+            <label><input type="radio" name="pop-side" value="e4" />Black vs 1. e4</label>
+            <label><input type="radio" name="pop-side" value="d4" />Black vs 1. d4</label>
+          </div>
+          <label class="field" id="pop-spot-field">Position <select id="pop-spot"></select></label>
+          <label class="field">Sort by <select id="pop-sort"><option value="share">Most played</option><option value="edge">Best results</option><option value="next">Growing in the next range</option></select></label>
+        </div>
+        <p class="plan" id="pop-next" hidden></p>
+        <div id="pop-list" class="families"></div>
+        <p class="hint" id="pop-source"></p>
         <h2 class="section">Guided lessons <span class="hint" id="lessons-progress"></span></h2>
         <div class="seg" role="radiogroup" aria-label="Lessons to show">
           <label><input type="radio" name="lessons" value="w" checked />White</label>
@@ -165,14 +179,29 @@
 
     <section class="tab" id="tab-games" role="tabpanel" hidden>
       <div class="card">
-        <label class="field">Lichess username <input id="lichess" autocomplete="off" spellcheck="false" /></label>
-        <label class="field">Chess.com username <input id="chesscom" autocomplete="off" spellcheck="false" /></label>
-        <div class="row">
-          <button class="btn primary" id="latest">Review my latest game</button>
-          <button class="btn" id="import">Check my recent games</button>
-        </div>
-        <p class="hint">Reads your last 20 finished games from each site.</p>
+        <h2>Analyze any game</h2>
+        <form id="any-form" class="fields">
+          <label class="field" for="any-game">Game link or PGN</label>
+          <textarea id="any-game" rows="2" spellcheck="false" autocomplete="off" placeholder="https://lichess.org/… or https://www.chess.com/game/…" aria-describedby="any-hint"></textarea>
+          <label class="field" id="any-player-field" hidden>Username of either player <input id="any-player" autocomplete="off" spellcheck="false" /></label>
+          <button class="btn primary" id="any-go">Analyze this game</button>
+        </form>
+        <p class="hint" id="any-hint">Yours or anyone’s: a friend’s, a streamer’s, a champion’s. Finished games only.</p>
+        <p class="error" id="any-error" role="alert"></p>
+        <p class="hint" id="any-status" role="status"></p>
       </div>
+      <div class="card">
+        <h2>My games</h2>
+        <div class="seg" role="radiogroup" aria-label="Site">
+          <label><input type="radio" name="site" value="lichess" checked />Lichess</label>
+          <label><input type="radio" name="site" value="chesscom" />Chess.com</label>
+        </div>
+        <form id="my-form" class="fields">
+          <label class="field"><span id="user-label">Lichess username</span> <input id="username" autocomplete="off" spellcheck="false" /></label>
+          <button class="btn primary" id="import">Show my last 20 games</button>
+        </form>
+      </div>
+      <h2 class="section" id="results-title" hidden></h2>
       <p id="games-status" class="hint" role="status"></p>
       <ul class="items" id="results"></ul>
     </section>

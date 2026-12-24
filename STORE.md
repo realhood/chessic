@@ -25,6 +25,7 @@ LEARN OPENINGS
 • 61 guided lessons: 22 openings for White, 31 for Black and 8 famous traps, from the Italian, Ruy Lopez and London to the
   Najdorf, Caro-Kann, Grünfeld and Berlin, plus Legal's Mate, the Fried Liver and the Lasker Trap.
 • A short explanation after every move, then play the line from memory. One click adds it to your lines.
+• See which openings are popular at your rating, counted from 460,000 real Lichess games, with why each is good and what to watch out for.
 • Search 3,177 named openings and variations by name or moves, and play any of them out against the bot.
 • See the opening's name as you play.
 • Practise against every variation: the opponent plays a different line each time.
@@ -35,8 +36,9 @@ MASTER KEY ENDGAMES
 • Play them out against Stockfish. A move that throws the result away is taken back and explained.
 • Solved endgames come back later in a new position, so you learn the idea, not the diagram.
 
-CHECK YOUR REAL GAMES
-• Enter your Lichess or Chess.com username to load your finished games.
+ANALYZE ANY FINISHED GAME
+• Paste a Lichess or Chess.com game link, or a PGN: your game, a friend's or a champion's.
+• Or choose Lichess or Chess.com and load your own last 20 games.
 • See exactly where each game left your preparation; your own mistakes go back into review.
 • Review any finished game with Stockfish: an evaluation graph, the same accuracy Chess.com or Lichess shows for
   that game, and every inaccuracy, mistake and blunder with the better move.
@@ -59,7 +61,7 @@ PUZZLES, SEVEN WAYS
 
 PRIVATE BY DESIGN
 • Everything is stored on your device. The extension never reads or changes the websites you visit.
-• The only network requests are the ones you start, to download your finished games.
+• The only network requests are the ones you start, to download the finished games you ask for.
 
 FOR STUDY, NOT FOR LIVE GAMES
 Chess sites do not allow engine help during games. Chessic is built for preparation and review: its engine only
