@@ -50,9 +50,12 @@ PLAY AND PRACTISE
 • Friend mode: two players take turns on one board.
 • Every blunder becomes a drill, so you practise the position until you get it right.
 
-PUZZLES BY OPENING
-• 5,600+ real-game puzzles from the Lichess puzzle database, across 136 openings.
-• Your puzzle rating adapts, so each puzzle matches your level.
+PUZZLES, SEVEN WAYS
+• 26,600+ real-game puzzles from the Lichess puzzle database, by tactic or by opening.
+• Your puzzle rating adapts, so each puzzle matches your level. Every puzzle ends with a short explanation.
+• Daily five, Storm (3 minutes), Streak, Three lives, and a list of the ones you missed.
+• 12 famous games: find the winning moves of Morphy, Fischer and Kasparov, and read their stories.
+• Day streaks, personal records and badges.
 
 PRIVATE BY DESIGN
 • Everything is stored on your device. The extension never reads or changes the websites you visit.

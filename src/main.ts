@@ -14,7 +14,11 @@ import { lessons, type Lesson } from './lessons.ts';
 import { blunderCards, givesAway, judge, moveLoss, reviewGame, winPct, type Eval, type Judgement, type MoveReview } from './review.ts';
 import { createEngine, type Line } from './engine.ts';
 import { createCursor } from './cursor.ts';
-import { newRating, pickPuzzle, type PuzzleSet } from './puzzles.ts';
+import {
+  badges, comboBonus, dailyPuzzles, dailyRatings, dailyResult, dayStreak, describe, localDay, MISS_MS, newRating, parsePuzzles, pickPuzzle,
+  runRating, STORM_MS, themes, today, type Daily, type Puzzle, type PuzzleFile, type RunMode,
+} from './puzzles.ts';
+import { famous, type Famous } from './famous.ts';
 import { choose, type MaiaLevel } from './maia.ts';
 import { maiaPolicy } from './maia-client.ts';
 import { hash, listing, nameIndex, ownerOf, searchOpenings, type Book, type Opening } from './openings.ts';
@@ -30,6 +34,7 @@ type State = {
   color: Color; lines: Record<Color, string>; cards: Card[]; // color: the side shown in My lines
   lichess: string; chesscom: string; seen: string[];
   puzzleRating: number; puzzlesSeen: string[]; puzzleFamily: string; lessonsDone: string[]; board: Board;
+  puzzles: { solved: number; best: Record<RunMode, number>; days: number; famous: string[]; misses: string[]; daily: Daily };
   engineOn: boolean; // live engine while looking through a game
   endings: Card[]; // one per endgame tried, id `|<ending id>`
   fixes: Card[]; goodMoments: number; ratingAnswered: boolean;
@@ -61,6 +66,10 @@ async function load(): Promise<State> {
     puzzleRating: 1500, puzzlesSeen: [], puzzleFamily: '', lessonsDone: [], board: 'brown',
     fixes: [], endings: [], engineOn: true, goodMoments: 0, ratingAnswered: false, ...saved,
     play: { opponent: 'bot', color: 'w', level: 'maia1300', guard: true, live: true, timing: 'now', ...saved?.play },
+    puzzles: {
+      solved: 0, best: { storm: 0, streak: 0, lives: 0 }, days: 0, famous: [], misses: [], daily: { day: '', results: [], streak: 0, last: '' },
+      ...saved?.puzzles,
+    },
   };
   if (saved && !saved.lines) s.lines[s.color] = saved.text ?? ''; // saved when a repertoire had one colour
   return { ...s, cards: s.cards.map(migrate) }; // progress saved before FSRS
@@ -110,7 +119,7 @@ function openTab(name: string) {
   for (const t of tabs) t.setAttribute('aria-selected', String(t.dataset.tab === name));
   sync();
   scrollTo(0, 0);
-  if (name === 'puzzles') loadPuzzles().catch(() => say('Could not load puzzles.', 'bad'));
+  if (name === 'puzzles') loadPuzzles().catch(() => ($('puzzle-topic').replaceChildren(new Option('Could not load the puzzles. Reopen this tab.', ''))));
   if (name === 'lessons') {
     renderLibrary();
     renderEndings();
@@ -138,6 +147,7 @@ function refreshStats() {
   pill.classList.toggle('hot', dueAll > 0);
   $('rating-pill').textContent = `Puzzles ${state.puzzleRating}`;
   $('puzzle-rating').textContent = String(state.puzzleRating);
+  if (tab === 'puzzles') renderPuzzles();
   const drilling = active && mode === 'drill';
   $('train-start').hidden = drilling || !due;
   $('train-start').textContent = `Review ${due} position${due === 1 ? '' : 's'}`;
@@ -783,74 +793,329 @@ learnView.onchange(syncLearn);
 
 // ---- Puzzles ----
 
-const familyEl = $<HTMLSelectElement>('family');
+const topicEl = $<HTMLSelectElement>('puzzle-topic');
+const levelPick = radio('puzzle-level');
 const familyName = (f: string) => f.replaceAll('_', ' ');
-let puzzleSet: PuzzleSet | undefined;
+let allPuzzles: Puzzle[] = [];
+let puzzlesLoading: Promise<void> | undefined;
 
-async function loadPuzzles() {
-  if (puzzleSet) return puzzleSet;
-  puzzleSet = (await fetch('puzzles.json').then((r) => r.json())) as PuzzleSet;
-  familyEl.replaceChildren(
-    ...Object.keys(puzzleSet)
-      .sort()
-      .map((f) => new Option(`${familyName(f)} (${puzzleSet![f].length})`, f)),
+// The topic is '' for everything, `t:<theme>` for a tactic, or an opening family.
+const topicPuzzles = (topic: string) =>
+  topic ? allPuzzles.filter((p) => (topic.startsWith('t:') ? p.themes.includes(topic.slice(2)) : p.opening === topic)) : allPuzzles;
+const loadPuzzles = () =>
+  (puzzlesLoading ??= fetch('puzzles.json')
+    .then((r) => r.json())
+    .then((f: PuzzleFile) => {
+      allPuzzles = parsePuzzles(f);
+      const count = new Map<string, number>();
+      for (const p of allPuzzles) for (const k of [p.opening, ...p.themes.map((x) => `t:${x}`)]) count.set(k, (count.get(k) ?? 0) + 1);
+      const group = (label: string, options: [string, string][]) => {
+        const g = el('optgroup', { label });
+        g.append(...options.map(([value, text]) => new Option(`${text} (${count.get(value)})`, value)));
+        return g;
+      };
+      topicEl.replaceChildren(
+        new Option(`Everything (${allPuzzles.length.toLocaleString('en')})`, ''),
+        group('Tactics', Object.keys(themes).filter((k) => count.has(`t:${k}`)).map((k): [string, string] => [`t:${k}`, themes[k][0]]).sort((a, b) => (a[1] < b[1] ? -1 : 1))),
+        group('Openings', f.openings.map((o) => [o, familyName(o)])),
+      );
+      topicEl.value = state.puzzleFamily;
+      if (topicEl.selectedIndex < 0) topicEl.value = '';
+      renderPuzzles();
+    })
+    .catch((e) => {
+      puzzlesLoading = undefined; // tried again when the tab opens
+      throw e;
+    }));
+
+const puzzleStats = () => ({ ...state.puzzles.best, solved: state.puzzles.solved, days: state.puzzles.days, famous: state.puzzles.famous, rating: state.puzzleRating });
+const earned = () => badges.filter(([, , won]) => won(puzzleStats())).map(([title]) => title);
+
+function renderPuzzles() {
+  const { solved, best, daily, misses, famous: found } = state.puzzles;
+  const day = localDay();
+  const done = today(daily, day).results.length;
+  $('puzzle-solved').textContent = solved.toLocaleString('en');
+  $('puzzle-days').textContent = String(dayStreak(daily, day));
+  const item = (title: string, text: string, tag: string, start: () => void, off = false) =>
+    el('li', {}, el('button', { type: 'button', onclick: () => void loadPuzzles().then(start, () => {}), disabled: off },
+      el('span', {}, el('strong', { textContent: title }), el('br'), el('small', { className: 'sub', textContent: text })),
+      el('span', { className: 'tag', textContent: tag })));
+  const record = (n: number) => (n ? `Best ${n}` : 'New');
+  $('puzzle-modes').replaceChildren(
+    item('Daily five', 'Five new puzzles every day, from easy to hard. Finish them to grow your day streak.', done ? `${done}/5` : 'Today', runDaily),
+    item('Storm', 'As many as you can in 3 minutes. Good runs win extra time, a miss costs 10 seconds.', record(best.storm), () => runRun('storm')),
+    item('Streak', 'No clock. They get harder and harder, and one miss ends it.', record(best.streak), () => runRun('streak')),
+    item('Three lives', 'No clock, and two misses are forgiven.', record(best.lives), () => runRun('lives')),
+    item('Famous games', 'Find the moves that made history, and read the story behind them.', `${found.length}/${famous.length}`, () => runFamous(famous.find((f) => !found.includes(f.id)) ?? famous[0])),
+    item('Fix my misses', misses.length ? 'Puzzles you got wrong. Solve one and it leaves the list.' : 'Puzzles you get wrong are kept here for another try.', String(misses.length), runMisses, !misses.length),
   );
-  if (state.puzzleFamily in puzzleSet) familyEl.value = state.puzzleFamily;
-  return puzzleSet;
+  const mine = earned();
+  $('badge-count').textContent = `${mine.length} of ${badges.length}`;
+  $('badges').replaceChildren(...badges.map(([title, how]) => el('li', { className: mine.includes(title) ? 'won' : '' }, el('strong', { textContent: title }), el('span', { textContent: how }))));
 }
+
 $('puzzle-start').addEventListener('click', async () => {
   await loadPuzzles();
-  state = { ...state, puzzleFamily: familyEl.value };
+  state = { ...state, puzzleFamily: topicEl.value };
   save();
-  runPuzzle(familyEl.value);
+  runRated(topicEl.value);
 });
 
 const uci = (u: string) => ({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
 
-function runPuzzle(family: string) {
-  const row = pickPuzzle(puzzleSet![family] ?? [], state.puzzleRating, new Set(state.puzzlesSeen));
-  if (!row) return;
-  enter('puzzle', `Puzzles · ${familyName(family)}`);
-  const [id, fen, line, rating, themes] = row;
-  const moves = line.split(' ');
+type Solve = {
+  onMove?: () => void; // a correct move
+  onEnd: (won: boolean, best: string) => void; // best: the move that was missed
+  retry?: (san: string) => void; // called instead of ending on a wrong move
+  pause?: number; // before the opponent's moves
+};
+// Puts a puzzle on the board and plays it through. Returns a function that shows where to start.
+function solve(fen: string, moves: string[], { onMove, onEnd, retry, pause = 500 }: Solve) {
   const chess = new Chess(fen);
   const me: Color = chess.turn() === 'w' ? 'b' : 'w'; // the first move is the opponent's
   let i = 0;
-  ground.set({ orientation: side(me), lastMove: undefined });
+  ground.setAutoShapes([]);
+  ground.set({ orientation: side(me), lastMove: undefined, movable: { color: undefined } });
   place(chess);
-  say(`Rated ${rating}. ${colorName(me)} to play: find the best move.`);
-  const done = (won: boolean, text: string) => {
-    const before = state.puzzleRating;
-    state.puzzleRating = newRating(before, rating, won);
-    if (won) state.goodMoments++;
-    state.puzzlesSeen = [...state.puzzlesSeen.filter((p) => p !== id), id].slice(-5000);
-    save();
-    const delta = state.puzzleRating - before;
-    say(`${text} Rating ${state.puzzleRating} (${delta >= 0 ? '+' : ''}${delta}). Themes: ${themes.split(' ').join(', ')}.`, won ? 'good' : 'bad');
-    panel.append(
-      button('Next puzzle', () => runPuzzle(family), 'btn primary'),
-      el('a', { className: 'btn', href: `https://lichess.org/training/${id}`, target: '_blank', textContent: 'Open on Lichess' }),
-    );
-  };
   const step = () => {
-    if (i >= moves.length) return done(true, 'Solved!');
-    if (chess.turn() !== me) return later(() => (place(chess, chess.move(uci(moves[i++]))), step()), 500);
+    if (i >= moves.length) return onEnd(true, '');
+    if (chess.turn() !== me) return later(() => (place(chess, chess.move(uci(moves[i++]))), step()), pause);
     ask(chess, (san) => {
+      ground.setAutoShapes([]);
       const expected = new Chess(chess.fen()).move(uci(moves[i])).san;
       const m = chess.move(san);
       if (san === expected || chess.isCheckmate()) {
         i = chess.isCheckmate() ? moves.length : i + 1; // any mate solves it, as on Lichess
         place(chess, m);
-        say('Good move. Keep going.', 'good');
+        onMove?.();
         return step();
       }
       chess.undo();
       place(chess);
+      if (retry) return retry(san), step();
       ground.setAutoShapes([arrow(chess.fen(), expected)]);
-      done(false, `Not quite: the move was ${expected}.`);
+      onEnd(false, expected);
     });
   };
   step();
+  return () => chess.turn() === me && i < moves.length && ground.setAutoShapes([{ orig: moves[i].slice(0, 2) as Key, brush: 'green' }]);
+}
+const toPlay = (fen: string) => `${fen.split(' ')[1] === 'w' ? 'Black' : 'White'} to play`;
+
+// Counts a finished puzzle, keeps misses for later, and reports badges won by it.
+function record(p: Puzzle, won: boolean) {
+  const before = earned();
+  const s = state.puzzles;
+  const misses = s.misses.filter((id) => id !== p.id);
+  state.puzzles = { ...s, solved: s.solved + (won ? 1 : 0), misses: won ? misses : [...misses, p.id].slice(-200) };
+  if (won) state.goodMoments++;
+  state.puzzlesSeen = [...state.puzzlesSeen.filter((id) => id !== p.id), p.id].slice(-5000);
+  return before;
+}
+const newBadges = (before: string[]) => {
+  const won = earned().filter((b) => !before.includes(b));
+  return won.length ? [el('p', { className: 'plan', textContent: `New badge: ${won.join(', ')}!` })] : [];
+};
+const story = (title: string, ...lines: string[]) => el('div', { className: 'story' }, el('strong', { textContent: title }), ...lines.map((l, i) => el('p', { className: i ? 'hint' : '', textContent: l })));
+const puzzleStory = (p: Puzzle, chosen?: string) => {
+  const d = describe(p, chosen);
+  return [story(d.title, d.about, d.source), el('a', { className: 'btn', href: `https://lichess.org/training/${p.id}`, target: '_blank', textContent: 'Open on Lichess' })];
+};
+const hintButton = (show: () => unknown, used = () => {}) => button('Hint', () => (used(), show()));
+
+function runRated(topic: string) {
+  const p = pickPuzzle(topicPuzzles(topic), state.puzzleRating + Number(levelPick.value), new Set(state.puzzlesSeen));
+  if (!p) return;
+  enter('puzzle', `Puzzles · ${topic ? (topic.startsWith('t:') ? themes[topic.slice(2)][0] : familyName(topic)) : 'Everything'}`);
+  let hinted = false;
+  say(`${toPlay(p.fen)}. Rated ${p.rating}.`);
+  const show = solve(p.fen, p.moves, {
+    onMove: () => say('Good move. Keep going.', 'good'),
+    onEnd: (won, best) => {
+      const old = state.puzzleRating;
+      if (!won || !hinted) state.puzzleRating = newRating(old, p.rating, won);
+      const before = record(p, won);
+      save();
+      const delta = state.puzzleRating - old;
+      say(`${won ? 'Solved!' : `Not quite: the move was ${best}.`} Rating ${state.puzzleRating} (${won && hinted ? 'unchanged after a hint' : `${delta >= 0 ? '+' : ''}${delta}`}).`, won ? 'good' : 'bad');
+      panel.replaceChildren(...newBadges(before), button('Next puzzle', () => runRated(topic), 'btn primary'), ...puzzleStory(p, topic.replace('t:', '')));
+    },
+  });
+  panel.append(hintButton(show, () => (hinted = true)));
+}
+
+function runDaily() {
+  const day = localDay();
+  const now = today(state.puzzles.daily, day);
+  const n = now.results.length;
+  enter('puzzle', 'Daily five');
+  const dots = (results: boolean[]) => el('div', { className: 'dots', role: 'img', ariaLabel: `${results.filter(Boolean).length} of ${results.length} solved` },
+    ...dailyRatings.map((_, i) => el('i', { className: i < results.length ? (results[i] ? 'good' : 'bad') : '' })));
+  const wrapUp = (results: boolean[]) => {
+    const streak = dayStreak(state.puzzles.daily, day);
+    return `Today: ${results.filter(Boolean).length} of 5. Day streak: ${streak}. Five new ones tomorrow.`;
+  };
+  const p = dailyPuzzles(allPuzzles, day)[Math.min(n, 4)];
+  if (n >= 5) {
+    ground.set({ fen: p.fen, lastMove: undefined, check: false });
+    say(wrapUp(now.results), 'good');
+    return panel.append(dots(now.results));
+  }
+  say(`Puzzle ${n + 1} of 5, rated ${p.rating}. ${toPlay(p.fen)}.`);
+  panel.append(dots(now.results));
+  solve(p.fen, p.moves, {
+    onMove: () => say('Good move. Keep going.', 'good'),
+    onEnd: (won, best) => {
+      const before = record(p, won);
+      const daily = dailyResult(state.puzzles.daily, day, won);
+      state.puzzles = { ...state.puzzles, daily, days: Math.max(state.puzzles.days, daily.streak) };
+      save();
+      const last = daily.results.length >= 5;
+      say(`${won ? 'Solved!' : `Not quite: the move was ${best}.`}${last ? ` ${wrapUp(daily.results)}` : ''}`, won ? 'good' : 'bad');
+      panel.replaceChildren(dots(daily.results), ...newBadges(before), ...(last ? [] : [button('Next puzzle', runDaily, 'btn primary')]), ...puzzleStory(p));
+    },
+  });
+}
+
+const runNames: Record<RunMode, string> = { storm: 'Storm', streak: 'Streak', lives: 'Three lives' };
+// Storm, Streak and Three lives: puzzle after puzzle on one board until the clock or the misses end it.
+function runRun(kind: RunMode) {
+  enter('puzzle', runNames[kind]);
+  const seen = new Set(state.puzzlesSeen);
+  const before = earned();
+  const missed: Puzzle[] = [];
+  let score = 0;
+  let combo = 0;
+  let ends = 0; // the clock starts with the first move
+  const scoreEl = el('strong', { textContent: '0' });
+  const sideEl = el('strong');
+  const noteEl = el('span', { textContent: kind === 'storm' ? 'Starts with your first move' : '' });
+  panel.append(el('div', { className: 'hud' }, el('div', {}, scoreEl, el('br'), el('span', { textContent: 'solved' })), el('div', {}, sideEl, el('br'), noteEl)));
+  const left = () => (ends ? Math.max(0, ends - Date.now()) : STORM_MS);
+  const draw = () => {
+    scoreEl.textContent = String(score);
+    if (kind === 'storm') {
+      const s = Math.ceil(left() / 1000);
+      sideEl.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+      sideEl.classList.toggle('low', s <= 15);
+      if (ends) noteEl.textContent = `${combo} in a row`;
+    } else {
+      sideEl.textContent = kind === 'lives' ? '♥'.repeat(3 - missed.length) + '♡'.repeat(missed.length) : `Best ${state.puzzles.best.streak}`;
+    }
+  };
+  const finish = () => {
+    const old = state.puzzles.best[kind];
+    state.puzzles = { ...state.puzzles, best: { ...state.puzzles.best, [kind]: Math.max(old, score) } };
+    save();
+    enter('puzzle', runNames[kind]); // stops the clock and anything still moving
+    say(`${kind === 'storm' ? 'Time is up!' : 'The run is over.'} You solved ${score}. ${score > old ? 'A new best!' : `Your best is ${old}.`}`, score > old ? 'good' : 'info');
+    const last = missed.at(-1);
+    if (last) {
+      const c = new Chess(last.fen);
+      place(c, c.move(uci(last.moves[0])));
+      ground.setAutoShapes([{ orig: last.moves[1].slice(0, 2) as Key, dest: last.moves[1].slice(2, 4) as Key, brush: 'green' }]);
+      ground.set({ orientation: side(c.turn()) });
+    }
+    panel.append(...newBadges(before), button('Play again', () => runRun(kind), 'btn primary'),
+      ...(missed.length ? [button(`Fix my misses (${state.puzzles.misses.length})`, runMisses), story('The last one you missed', describe(last!).about, describe(last!).source)] : []));
+  };
+  const tick = () => {
+    if (ends && !left()) return finish();
+    draw();
+    later(tick, 250);
+  };
+  const next = () => {
+    const p = pickPuzzle(allPuzzles, runRating(kind, score + missed.length), seen)!;
+    seen.add(p.id);
+    say(`${toPlay(p.fen)}.`);
+    const start = () => (ends ||= Date.now() + STORM_MS);
+    solve(p.fen, p.moves, {
+      pause: 300,
+      onMove: () => {
+        if (kind !== 'storm') return;
+        start();
+        const bonus = comboBonus(++combo);
+        ends += bonus * 1000;
+        if (bonus) say(`${combo} in a row: +${bonus} seconds!`, 'good');
+      },
+      onEnd: (won, best) => {
+        record(p, won);
+        if (won) score++;
+        else {
+          missed.push(p);
+          combo = 0;
+          if (kind === 'storm') {
+            start();
+            ends -= MISS_MS;
+          }
+          say(`The move was ${best}.${kind === 'storm' ? ' −10 seconds.' : ''}`, 'bad');
+        }
+        draw();
+        if (kind === 'storm' ? !left() : missed.length >= (kind === 'lives' ? 3 : 1)) return later(finish, 900);
+        later(next, won ? 350 : kind === 'storm' ? 700 : 1600);
+      },
+    });
+  };
+  if (kind === 'storm') tick();
+  else draw();
+  next();
+}
+
+function runMisses() {
+  const byId = new Map(allPuzzles.map((p) => [p.id, p]));
+  const p = state.puzzles.misses.map((id) => byId.get(id)).find(Boolean);
+  enter('puzzle', 'Fix my misses');
+  if (!p) {
+    state.puzzles = { ...state.puzzles, misses: [] };
+    save();
+    return say('Nothing left to fix. Well done!', 'good');
+  }
+  say(`${toPlay(p.fen)}. You missed this one before.`);
+  const show = solve(p.fen, p.moves, {
+    onMove: () => say('Good move. Keep going.', 'good'),
+    onEnd: (won, best) => {
+      const before = record(p, won); // a second miss goes to the back of the list
+      save();
+      const n = state.puzzles.misses.length;
+      say(won ? `Fixed! ${n} left.` : `Not quite: the move was ${best}. It stays on the list.`, won ? 'good' : 'bad');
+      panel.replaceChildren(...newBadges(before), ...(n ? [button('Next one', runMisses, 'btn primary')] : []), ...puzzleStory(p));
+    },
+  });
+  panel.append(hintButton(show));
+}
+
+function runFamous(f: Famous) {
+  enter('puzzle', f.title);
+  const chess = new Chess();
+  const all = f.moves.split(' ').map((san) => chess.move(san));
+  const fen = all[f.find - 2].before;
+  say(`${f.players}. ${toPlay(fen)}: find what was played.`);
+  const others = document.createElement('select');
+  others.ariaLabel = 'Choose a famous game';
+  others.onchange = () => runFamous(famous.find((g) => g.id === others.value)!);
+  others.append(
+    ...famous.map((g) => new Option(`${state.puzzles.famous.includes(g.id) ? '✓ ' : ''}${g.title} (${g.rating})`, g.id, false, g.id === f.id)));
+  const show = solve(fen, all.slice(f.find - 2).map((m) => m.lan), {
+    pause: 700,
+    onMove: () => say('That is what was played!', 'good'),
+    retry: (san) => say(`${san} was not the move played. Try again, or take a hint.`, 'bad'), // history, not a test: other moves may win too
+    onEnd: () => {
+      const before = earned();
+      const s = state.puzzles;
+      if (!s.famous.includes(f.id)) state.puzzles = { ...s, solved: s.solved + 1, famous: [...s.famous, f.id] };
+      save();
+      say('You found it, just like they did.', 'good');
+      const next = famous.find((g) => !state.puzzles.famous.includes(g.id));
+      panel.replaceChildren(...newBadges(before), story(f.title, f.story, `${f.players}.`),
+        ...(next ? [button('Next famous game', () => runFamous(next), 'btn primary')] : []),
+        button('Look at the whole game', () => {
+          const [white, black] = f.players.split(',')[0].split(' vs ');
+          runReview({ id: `famous:${f.id}`, url: '', white, black, ended: 0, sans: all.map((m) => m.san) }, all[f.find - 1].color, all[f.find - 1].color === 'w' ? black : white, all[f.find - 1].color === 'w' ? white : black, false);
+        }));
+    },
+  });
+  panel.append(hintButton(show), others);
 }
 
 // ---- Game review ----
@@ -861,8 +1126,8 @@ const markColor = { inaccuracy: '#e3a21a', mistake: '#e06c1f', blunder: '#c0392b
 
 // A finished game on an analysis board: step through it, try other moves, and see what the engine thinks of any position.
 // The report (marks, accuracy, graph) is worked out in the background and added when it is ready.
-async function runReview(game: Game, color: Color, opponent: string, meLabel = 'Your accuracy') {
-  enter('review', `Game vs ${opponent}`);
+async function runReview(game: Game, color: Color, opponent: string, meLabel = 'Your accuracy', mineToo = true) {
+  enter('review', mineToo ? `Game vs ${opponent}` : `${game.white} vs ${game.black}`); // mineToo: false for a game by others
   const mine = session;
   const cursor = createCursor(game.sans);
   let review: Awaited<ReturnType<typeof reviewGame>>;
@@ -1047,7 +1312,7 @@ async function runReview(game: Game, color: Color, opponent: string, meLabel = '
   if (!review) return think();
   const done = review;
   const other: Color = color === 'w' ? 'b' : 'w';
-  const added = addFixes(blunderCards(done.moves, color));
+  const added = mineToo ? addFixes(blunderCards(done.moves, color)) : 0;
   report.textContent = added ? `${added} of your mistakes added to Train as drills.` : '';
   // The site's own accuracy leads when the site has one (it is the number the player sees there); Chessic's follows.
   const site = game.siteAccuracy;
@@ -1063,7 +1328,7 @@ async function runReview(game: Game, color: Color, opponent: string, meLabel = '
   for (const m of judged) cells[m.ply].append(el('span', { className: `mark ${m.judgement}`, textContent: marks[m.judgement!] }));
   const own = judged.filter((m) => (m.ply % 2 === 0 ? 'w' : 'b') === color);
   if (own.length) {
-    actions.prepend(button(`My next mistake (${own.length})`, () => go(() => {
+    actions.prepend(button(`${mineToo ? 'My next' : 'Next'} mistake (${own.length})`, () => go(() => {
       const at = cursor.ply - 1;
       cursor.goto((own.find((m) => m.ply > at) ?? own[0]).ply + 1);
     }), 'btn small primary'));

@@ -143,13 +143,24 @@
 
     <section class="tab" id="tab-puzzles" role="tabpanel" hidden>
       <div class="card">
-        <div class="row" style="justify-content: space-between">
-          <div><div class="big" id="puzzle-rating">1500</div><span class="hint">Your puzzle rating</span></div>
-          <button class="btn primary" id="puzzle-start">Start puzzles</button>
+        <div class="stats three">
+          <div class="stat"><strong id="puzzle-rating">1500</strong><span>Rating</span></div>
+          <div class="stat"><strong id="puzzle-solved">0</strong><span>Solved</span></div>
+          <div class="stat"><strong id="puzzle-days">0</strong><span>Day streak</span></div>
         </div>
-        <label class="field">Opening <select id="family"><option>Loading…</option></select></label>
-        <p class="hint">Real-game puzzles from the Lichess puzzle database (public domain). Each one matches your level.</p>
+        <label class="field">What to practise <select id="puzzle-topic"><option>Loading…</option></select></label>
+        <div class="seg" role="radiogroup" aria-label="Difficulty">
+          <label><input type="radio" name="puzzle-level" value="-250" />Easier</label>
+          <label><input type="radio" name="puzzle-level" value="0" checked />My level</label>
+          <label><input type="radio" name="puzzle-level" value="250" />Harder</label>
+        </div>
+        <button class="btn primary big-btn" id="puzzle-start">Start puzzles</button>
       </div>
+      <h2 class="section">Challenges</h2>
+      <ul class="items" id="puzzle-modes"></ul>
+      <h2 class="section">Badges <span class="hint" id="badge-count"></span></h2>
+      <ul class="badges" id="badges"></ul>
+      <p class="hint">Real-game puzzles from the Lichess puzzle database (public domain). Challenges do not change your rating.</p>
     </section>
 
     <section class="tab" id="tab-games" role="tabpanel" hidden>

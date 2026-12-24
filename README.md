@@ -39,7 +39,9 @@
   instead of reciting one line. Each guided opening also explains the plan, not only the moves.
 - **31 key endgames** in three levels, from basic mates to Lucena, Philidor and Vancura. You play them out against Stockfish; a
   move that throws the win or draw away is taken back and explained. Every starting position is proven by a tablebase.
-- **Puzzles by opening**: 5,600+ real-game puzzles from the Lichess database across 136 openings, with an adaptive rating.
+- **Puzzles**: 26,600+ real-game puzzles from the Lichess database, by tactic or by opening (137 of them), at your level. Each one
+  ends with a short explanation of the idea. Seven ways to play: rated, Daily five, Storm (3 minutes), Streak, Three lives,
+  12 famous games with their stories, and your own misses. Day streaks, records and badges, all kept on your device.
 - **Practice games** against Maia, a bot that plays like a 1100–1900 human, or Stockfish, with an optional blunder guard,
   live score and move marks. Friend mode lets two players take turns on one board.
 - **Game review** of your finished Lichess and Chess.com games: evaluation graph, the site's own accuracy plus Chessic's,
@@ -137,10 +139,13 @@ and comes in brown, green or blue (My lines tab).
 - Review my latest game (Games tab): finds your most recent finished game on Lichess or Chess.com and reviews it.
 - Fix my blunders: positions where the guard stopped you, and your blunders and mistakes found by any engine review,
   become drills in Train (answer: the engine's best move), scheduled with FSRS like repertoire cards.
-- Puzzles: pick an opening and solve puzzles from real games in it. Your puzzle rating moves up or down after each one
-  (Elo against the puzzle's rating), and the next puzzle is the unseen one closest to your rating.
-  `public/puzzles.json` holds the most popular, well-tested puzzles from the Lichess database (CC0): up to 4 per opening
-  and 200-point rating band, for openings with at least 12. It's committed, so building needs no download.
+- Puzzles: pick a tactic or an opening. Your puzzle rating moves up or down after each one (Elo against the puzzle's rating),
+  and the next puzzle is an unseen one near your rating. A hint leaves the rating as it is when you solve it.
+- Puzzle challenges never change the rating. The Daily five are chosen from the date alone, so everyone gets the same ones
+  without a server. Storm uses Lichess's rules: combos of 5, 12, 20 and 30 moves win time, a miss costs 10 seconds. The famous
+  games in `src/famous.ts` are checked for legality by a test, and their solutions were checked with Stockfish.
+  `public/puzzles.json` holds the most popular, well-tested puzzles from the Lichess database (CC0): up to 5 per
+  opening and 70 per tactic in each 200-point rating band, for openings with at least 12. It's committed, so building needs no download.
 - Fair play: the engine only ever sees finished games loaded from the Lichess and Chess.com APIs.
   There is no way to give it a position or a PGN, and the extension never reads chess-site pages, so it can't help in a live game.
 - Background: a badge shows how many cards are due, and a daily notification fires when reviews are waiting.

@@ -9,6 +9,6 @@ for await (const line of createInterface({ input: process.stdin })) {
   selector.add(line);
   if (++n % 1_000_000 === 0) console.error(`${n / 1_000_000}M rows read`);
 }
-const set = selector.result();
-writeFileSync(new URL('../public/puzzles.json', import.meta.url), JSON.stringify(set));
-console.error(`${n} rows read, ${Object.keys(set).length} openings, ${Object.values(set).flat().length} puzzles kept`);
+const file = selector.result();
+writeFileSync(new URL('../public/puzzles.json', import.meta.url), JSON.stringify(file));
+console.error(`${n} rows read, ${file.openings.length} openings, ${file.rows.length} puzzles kept`);

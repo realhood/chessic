@@ -120,6 +120,27 @@ main { padding: 12px; display: grid; gap: 12px; max-width: 720px; margin-inline:
 .note { width: 100%; margin: 0; font-weight: 600; }
 .note:empty { display: none; }
 
+/* Puzzle runs: score, clock and lives above the message */
+.hud { display: flex; align-items: center; gap: 14px; width: 100%; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); }
+.hud strong { font-size: 22px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.hud span { color: var(--muted); font-size: 12px; }
+.hud div:last-child:not(:first-child) { margin-left: auto; text-align: right; }
+.hud .low { color: var(--bad); }
+.dots { display: flex; gap: 6px; width: 100%; }
+.dots i { flex: 1; height: 6px; border-radius: 3px; background: var(--line); }
+.dots i.good { background: var(--accent); } .dots i.bad { background: var(--bad); }
+.story { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); }
+.story p { margin: 4px 0 0; }
+#puzzle-modes button { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); text-align: left; cursor: pointer; transition: border-color 0.15s; }
+#puzzle-modes button:hover:enabled { border-color: var(--accent); }
+#puzzle-modes button:disabled { opacity: 0.6; cursor: default; }
+#puzzle-modes .tag { flex: none; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+.badges { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.badges li { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); color: var(--muted); }
+.badges li.won { color: var(--ink); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.badges strong, .badges span { display: block; }
+.badges span { font-size: 12px; }
+
 /* Controls */
 .btn { min-height: 36px; padding: 0 14px; border-radius: 7px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; cursor: pointer; }
 .btn:hover { border-color: var(--muted); }
@@ -165,6 +186,7 @@ h2.section { margin: 6px 0 0; font-size: 15px; display: flex; justify-content: s
 .card h2 { margin: 0; font-size: 14px; }
 .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 @media (max-width: 340px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.stats.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 label.check { display: flex; gap: 8px; align-items: center; font-weight: 600; font-size: 13px; cursor: pointer; }
 label.check small { display: block; color: var(--muted); font-weight: 400; font-size: 12px; }
 label.check input { flex: none; width: 18px; height: 18px; min-height: 0; accent-color: var(--accent); }
